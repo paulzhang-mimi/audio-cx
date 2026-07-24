@@ -87,6 +87,7 @@ class AsrConfig(_DictDataclass):
     compute_type: str = "float16"
     sensevoice_local: str = "funasr/hub/models/iic/SenseVoiceSmall"
     sensevoice_model: str = "iic/SenseVoiceSmall"
+    hotword_zh: str = ""
 
 
 @dataclass

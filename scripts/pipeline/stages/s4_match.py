@@ -44,6 +44,7 @@ class S4Match(Stage):
         )
 
         diarization = read_json(ctx.vdir / "diarization.json")
+        # 转写用 vocals.wav(去伴奏去噪, 比 audio.wav 干净); 声纹比对仍可用 audio.wav
         audio_wav = ctx.vdir / "audio.wav"
         cfg_match = ctx.config["matching"]
 
@@ -114,23 +115,23 @@ class S4Match(Stage):
                 "segments": [],
             }
 
-            # 3. whisper 句子筛选 + 合并
-            transcript_json = ctx.vdir / "transcript.json"
-            if transcript_json.exists():
-                transcript = read_json(transcript_json)
-                sentences = select_target_sentences(
-                    transcript, diarization, best_spk)
-                merge_cfg = ctx.config.get("matching", {})
-                if merge_cfg.get("merge_adjacent", True):
-                    before = len(sentences)
-                    sentences = merge_adjacent_segments(
-                        sentences,
-                        merge_cfg.get("merge_max_gap", 0.5),
-                        merge_cfg.get("merge_max_duration", 15.0),
-                        diarization,
-                    )
-                    result["merge_info"] = {"before": before, "after": len(sentences)}
-                result["segments"] = sentences
+            # 3. 选段 + 合并(边界来自 diarization), 再逐段单独转写回填文本。
+            # 不再用 s2 的 transcript(120s 块级, 文本和音频对不上 + 大量重复)。
+            sentences = select_target_sentences(
+                [], diarization, best_spk)  # 传空 transcript: 只取 diarization 边界, 文本留空
+            merge_cfg = ctx.config.get("matching", {})
+            if merge_cfg.get("merge_adjacent", True):
+                before = len(sentences)
+                sentences = merge_adjacent_segments(
+                    sentences,
+                    merge_cfg.get("merge_max_gap", 0.5),
+                    merge_cfg.get("merge_max_duration", 15.0),
+                    diarization,
+                )
+                result["merge_info"] = {"before": before, "after": len(sentences)}
+            # 4. 逐段单独转写(短段 SenseVoice, 准确 + 不重复)
+            sentences = self._transcribe_segments(sentences, ctx)
+            result["segments"] = sentences
 
         out_json = ctx.vdir / "target_segments.json"
         write_json(out_json, result)
@@ -212,6 +213,56 @@ class S4Match(Stage):
             # 返回 None,让调用方跳过该说话人。
             return None
         return np.mean(embeds, axis=0)
+
+    def _transcribe_segments(self, segments, ctx: PipelineContext):
+        """对每个 segment 切短音频, 用 SenseVoice 单独转写, 回填 text。
+
+        s2 的 transcript 是 120s 块级(漏识+无句子边界), 直接用会导致:
+          1) 文本和音频对不上(块级时间戳);
+          2) 同一块内多个 segment 拿到同一句 → 大量重复。
+        这里按 segment 边界切短段单独转写, 文本准确且不重复(对比脚本已验证)。
+        复用 s2 的 SenseVoice 模型单例(进程级, s2 已加载)。
+        """
+        import re
+        import tempfile
+        import subprocess
+        from pipeline.stages.s2_sensevoice import get_model, parse_sensevoice_text
+
+        # 转写用 vocals.wav(去伴奏去噪, 比 audio.wav 干净)
+        vocals = ctx.vdir / "vocals.wav"
+        audio_src = vocals if vocals.exists() else (ctx.vdir / "audio.wav")
+        if not audio_src.exists():
+            logger.warning("无音频源可转写, 文本留空")
+            return segments
+
+        model = get_model(ctx.config, ctx.root)
+        hotword = ctx.config.get("asr", {}).get("hotword_zh", "") or None
+        language = ctx.config.get("asr", {}).get("language", "zh")
+        sr = 16000
+
+        logger.info(f"对 {len(segments)} 段单独 SenseVoice 转写(短段, 准确) ...")
+        with tempfile.TemporaryDirectory(prefix="s4_tr_") as _tmp:
+            from pathlib import Path as _P
+            tmp_dir = _P(_tmp)
+            for i, seg in enumerate(segments):
+                clip = tmp_dir / f"seg_{i:04d}.wav"
+                r = subprocess.run(
+                    ["ffmpeg", "-y", "-ss", str(seg["start"]), "-to", str(seg["end"]),
+                     "-i", str(audio_src), "-ar", str(sr), "-ac", "1",
+                     "-c:a", "pcm_s16le", str(clip)],
+                    capture_output=True,
+                )
+                if r.returncode != 0 or not clip.exists():
+                    seg["text"] = ""
+                    continue
+                res = model.generate(input=str(clip), language=language,
+                                     use_itn=True, hotword=hotword)
+                raw = res[0].get("text", "") if res else ""
+                seg["text"] = re.sub(r"<\|[^|]+\|>", "", raw).strip()
+                if (i + 1) % 30 == 0:
+                    logger.info(f"  转写 {i+1}/{len(segments)}")
+        logger.info(f"转写完成 {len(segments)} 段")
+        return segments
 
 
 # ---- 从 s4_match_target.py 复制的核心逻辑 ----

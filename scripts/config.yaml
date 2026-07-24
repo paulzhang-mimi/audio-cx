@@ -38,6 +38,7 @@ asr:
   # SenseVoice 本地模型路径(相对 models_dir); s2 优先用此路径(强制离线),找不到才回退 ModelScope id
   sensevoice_local: "funasr/hub/models/iic/SenseVoiceSmall"
   sensevoice_model: "iic/SenseVoiceSmall"  # ModelScope model id(fallback)
+  hotword_zh: "人间灯火倒映湖中,她的渴望让静水泛起涟漪。若代价只是孤独,那就让这份愿望肆意流淌。"  # 中文热词(标准文本作上下文提示, 提升识别)
 
 # 说话人分离配置(WSL GPU)
 diarization:
