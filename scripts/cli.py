@@ -52,36 +52,9 @@ def _get_root():
 
 
 def _make_engine(config: dict, root: Path):
-    from pipeline.engine import PipelineEngine
-
-    # 导入所有阶段
-    from pipeline.stages.s1_extract import S1Extract
-    from pipeline.stages.s1b_separate import S1bSeparate
-    from pipeline.stages.s1c_denoise import S1cDenoise
-    from pipeline.stages.s2_sensevoice import S2SenseVoice
-    from pipeline.stages.s2_transcribe import S2Whisper
-    from pipeline.stages.s3_diarize import S3Diarize
-    from pipeline.stages.s4_match import S4Match
-    from pipeline.stages.s4b_review import S4bReview
-    from pipeline.stages.s5_slice import S5Slice
-    from pipeline.stages.s6_loudness import S6Loudness
-    from pipeline.stages.s7_export import S7Export
-    from pipeline.stages.s8_validate import S8Validate
-
-    # 按配置选择 ASR 引擎
-    asr_engine = config.get("asr", {}).get("engine", "sensevoice")
-    if asr_engine == "whisper":
-        asr_stage = S2Whisper()
-    else:
-        asr_stage = S2SenseVoice()
-
-    stages = [
-        S1Extract(), S1bSeparate(), S1cDenoise(),
-        asr_stage, S3Diarize(), S4Match(),
-        S4bReview(), S5Slice(), S6Loudness(),
-        S7Export(), S8Validate(),
-    ]
-    return PipelineEngine(stages, config, root)
+    # 委托给公共工厂(与 pipeline.py 共用, 消除重复装配)
+    from pipeline.engine import build_default_engine
+    return build_default_engine(config, root)
 
 
 def _resolve_name(name: str, config: dict, root: Path) -> str | None:

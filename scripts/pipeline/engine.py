@@ -154,3 +154,36 @@ class PipelineEngine:
             "stages": stages_status,
             "review_done": review_done,
         }
+
+
+def build_default_engine(config: dict, root: Path) -> PipelineEngine:
+    """公共工厂: 按 config 装配默认的 11 阶段流水线引擎。
+
+    cli.py 和 pipeline.py 共用此工厂, 消除两处重复的 stage import + 装配。
+    ASR 引擎按 config.asr.engine 选择 sensevoice(默认) / whisper。
+    """
+    # 导入所有阶段(lazy, 避免引擎模块加载即拖入重依赖)
+    from pipeline.stages.s1_extract import S1Extract
+    from pipeline.stages.s1b_separate import S1bSeparate
+    from pipeline.stages.s1c_denoise import S1cDenoise
+    from pipeline.stages.s2_sensevoice import S2SenseVoice
+    from pipeline.stages.s2_transcribe import S2Whisper
+    from pipeline.stages.s3_diarize import S3Diarize
+    from pipeline.stages.s4_match import S4Match
+    from pipeline.stages.s4b_review import S4bReview
+    from pipeline.stages.s5_slice import S5Slice
+    from pipeline.stages.s6_loudness import S6Loudness
+    from pipeline.stages.s7_export import S7Export
+    from pipeline.stages.s8_validate import S8Validate
+
+    # 按配置选择 ASR 引擎
+    asr_engine = config.get("asr", {}).get("engine", "sensevoice")
+    asr_stage = S2Whisper() if asr_engine == "whisper" else S2SenseVoice()
+
+    stages = [
+        S1Extract(), S1bSeparate(), S1cDenoise(),
+        asr_stage, S3Diarize(), S4Match(),
+        S4bReview(), S5Slice(), S6Loudness(),
+        S7Export(), S8Validate(),
+    ]
+    return PipelineEngine(stages, config, root)

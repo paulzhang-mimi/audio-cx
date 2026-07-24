@@ -88,50 +88,10 @@ def main():
     root = get_project_root(config)
     preflight(config, root)
 
-    # 委托给 cli.py process
-    from cli import process as cli_process
-    from typer import Context as _unused  # noqa: verify typer available
-
-    # 构建等效的 cli 参数
-    cli_kwargs = {}
-    if args.video:
-        cli_kwargs["video"] = args.video
-    if args.audio:
-        cli_kwargs["audio"] = args.audio
-        if args.name:
-            cli_kwargs["name"] = args.name
-    if args.force_stage is not None:
-        cli_kwargs["force_stage"] = args.force_stage
-
-    # 直接调用 cli 的 process 函数(不经过 typer 路由)
-    from pipeline.engine import PipelineContext
-    from pipeline.stages.s1_extract import S1Extract
-    from pipeline.stages.s1b_separate import S1bSeparate
-    from pipeline.stages.s1c_denoise import S1cDenoise
-    from pipeline.stages.s2_sensevoice import S2SenseVoice
-    from pipeline.stages.s2_transcribe import S2Whisper
-    from pipeline.stages.s3_diarize import S3Diarize
-    from pipeline.stages.s4_match import S4Match
-    from pipeline.stages.s4b_review import S4bReview
-    from pipeline.stages.s5_slice import S5Slice
-    from pipeline.stages.s6_loudness import S6Loudness
-    from pipeline.stages.s7_export import S7Export
-    from pipeline.stages.s8_validate import S8Validate
-    from pipeline.engine import PipelineEngine
-
-    asr_engine = config.get("asr", {}).get("engine", "sensevoice")
-    if asr_engine == "whisper":
-        asr_stage = S2Whisper()
-    else:
-        asr_stage = S2SenseVoice()
-
-    stages = [
-        S1Extract(), S1bSeparate(), S1cDenoise(),
-        asr_stage, S3Diarize(), S4Match(),
-        S4bReview(), S5Slice(), S6Loudness(),
-        S7Export(), S8Validate(),
-    ]
-    engine = PipelineEngine(stages, config, root)
+    # 用公共工厂装配引擎(与 cli.py 共用, 消除重复的 stage import+装配)
+    from pipeline.engine import PipelineContext, build_default_engine
+    from pipeline.logging_setup import setup_logging
+    engine = build_default_engine(config, root)
 
     video_exts = config["paths"]["video_extensions"]
     audio_exts = config["paths"]["audio_extensions"]
@@ -173,6 +133,7 @@ def main():
         ctx = PipelineContext(video_name=wname, vdir=wdir,
                               out_dir=root / config["paths"]["output_dir"] / wname,
                               config=config, root=root, force_stage=force_val)
+        setup_logging(video_name=wname, work_dir=work_root)
         results = engine.run(ctx)
         for r in results:
             if not r.ok:
@@ -215,6 +176,7 @@ def main():
                               config=config, root=root,
                               force_stage=args.force_stage)
         print(f"\n===== 处理 {vname} =====")
+        setup_logging(video_name=vname, work_dir=work_root)
         results = engine.run(ctx)
         for r in results:
             if not r.ok:
@@ -239,6 +201,7 @@ def main():
                               out_dir=root / config["paths"]["output_dir"] / vname,
                               config=config, root=root,
                               force_stage=args.force_stage)
+        setup_logging(video_name=vname, work_dir=work_root)
         results = engine.run(ctx)
         summaries.append((vname, results))
         for r in results:
