@@ -1,7 +1,7 @@
 # 路径配置(相对于 音频项目/ 目录,即 config.yaml 的上两级)
 # 注: 代码通过 __file__ 自动定位项目根,这些相对路径基于项目根解析
 paths:
-  videos_dir: "."              # 视频所在(项目根)
+  videos_dir: "input"          # 视频所在目录(项目根下的 input/)
   video_extensions: [".mp4", ".mkv", ".mov", ".avi"]
   audio_extensions: [".wav", ".mp3", ".m4a", ".flac", ".aac", ".ogg"]  # --audio 输入接受的格式
   reference_voice: "reference_voice.wav"
