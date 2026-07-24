@@ -97,6 +97,8 @@ $PY scripts/cli.py process -v 01 -f 4
 
 pipeline 在 **s4b 导出审核文件后会停下**,等你人工确认。这是为了剔除声纹比对的误判、修正转写。
 
+> **跳过审核**:`config.yaml` 设 `review.required: false`,pipeline 不阻塞,直接跑通 s5-s8(适合批量处理、或信任 s4 锁定结果时)。默认 `true`(需人工审核)。
+
 支持两种审核格式(config: `review.format`,或命令行 `--format`):
 
 #### 格式一:wav_csv(默认)— 拼接试听 + csv 清单
@@ -157,6 +159,7 @@ output/01/
 | `output.min_duration` / `max_duration` | 切片时长过滤 | `0.3` / `30.0` | 太短丢情绪声,太长丢独白 |
 | `loudness.target_lufs` | 目标响度 | `-18.0` | 语音标准(广播-23/流媒体-14) |
 | `export.models` | 导出哪些格式 | `["qwen","fish"]` | |
+| `review.required` | 是否需要人工审核 | `true` | `false`=跳过审核直通全流程(批量处理用) |
 | `review.format` | 审核文件格式 | `wav_csv` | 或 `audacity` |
 
 ## 性能

@@ -117,6 +117,7 @@
   3. `echo "reviewed=$(date -Iseconds)" > work/<video>/review.done`
   4. `$PY scripts/cli.py process -v <video>` 继续跑 s5-s8
 - **review.csv 列**:idx, start, end, duration, text, keep。text 现在准确(短段转写),但极少数(<10%)可能重复或需手修。
+- **跳过审核开关**:`config review.required: false` → pipeline 不在 s5 前阻塞,直接跑通 s5-s8(s5 用原始 target_segments 全切,不做 keep 过滤)。默认 `true`(需审核)。批量处理或信任 s4 锁定结果时用 false。
 
 ---
 

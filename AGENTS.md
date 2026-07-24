@@ -98,7 +98,7 @@ TTS 训练需要非语言情绪声(嗯/啊/笑/叹气等)。s5 不过滤无文�
 ### 5.5 人工审核卡点(s4b)
 声纹比对不 100% 准(相似度接近时可能误判)。s4b 在 s4 后导出 `review.wav`(拼接试听,段间0.5s静音)+ `review.csv`(清单,可编辑 keep/text)。**pipeline 在 s4b 后阻塞**,检测 `review.done` 标记文件存在才继续 s5。
 - s5 优先读 review.csv(按 keep 过滤、用修正后的 text),不存在才回退 target_segments.json
-- 跳过审核:直接创建 review.done 即可全量切片
+- **跳过审核**:两种方式 —— ① `config review.required: false`(pipeline 不阻塞,直通 s5-s8,批量处理用);② 或直接创建 `review.done` 标记(按原始 target_segments 全切)
 - review.wav 拼接注意:所有切片必须统一 `-ar 16000 -ac 1` 规格才能用 concat demuxer,否则只拼进第一段
 - **review.wav 用 vocals.wav**(去伴奏人声),与最终训练数据同源,无 BGM 干扰
 - **两种审核格式**(config `review.format` 或 `--format`):
