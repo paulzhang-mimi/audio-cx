@@ -46,16 +46,20 @@ class S8Validate(Stage):
         if not clips_dir.exists():
             return StageResult(ok=False, message=f"无 clips/ 目录: {clips_dir}")
 
-        # 读 manifest
-        manifest_items = []
+        # 读 manifest, 按 clip 文件名建索引(稳定主键, 不依赖行顺序)
+        manifest_by_clip: dict[str, dict] = {}
         if manifest_path.exists():
             with open(manifest_path, "r", encoding="utf-8") as f:
                 for line in f:
-                    manifest_items.append(json.loads(line))
+                    item = json.loads(line)
+                    clip_name = item.get("clip")
+                    if clip_name:
+                        manifest_by_clip[clip_name] = item
 
         issues = []
         issues_csv = []
         clip_embeddings = {}  # clip_name -> embedding (用于重复检测)
+        n_manifest_missing = 0
 
         clips = sorted(clips_dir.glob("*.wav"))
         print(f"[s8] {ctx.video_name}: 校验 {len(clips)} 个片段 ...")
@@ -67,6 +71,7 @@ class S8Validate(Stage):
                 duration = len(mono) / sr
 
                 clip_issues = []
+                item = manifest_by_clip.get(clip.name)
 
                 # 1. 静音检测
                 if len(mono) > 0:
@@ -92,9 +97,15 @@ class S8Validate(Stage):
                                            "issue": "clipping",
                                            "detail": f"peak={peak_db:.1f}dB"})
 
-                # 3. 文本-音频长度异常
-                if idx < len(manifest_items):
-                    item = manifest_items[idx]
+                # 3. 文本-音频长度异常(按文件名从 manifest 查文本)
+                if item is None:
+                    # clip 在 manifest 中缺失: 标记, 无法做文本比率校验
+                    n_manifest_missing += 1
+                    clip_issues.append("manifest_missing")
+                    issues_csv.append({"idx": idx, "clip": clip.name,
+                                       "issue": "manifest_missing",
+                                       "detail": "manifest.jsonl 中无该 clip 记录(可能切片与清单不同步)"})
+                else:
                     text = item.get("text", "")
                     # 去掉 nonverbal 标签
                     nonverbal_tag = ctx.config["output"].get("nonverbal_tag", "[non-verbal]")
@@ -169,6 +180,7 @@ class S8Validate(Stage):
                 "text_too_slow": n_text_slow,
                 "text_too_fast": n_text_fast,
                 "duplicate": n_duplicate,
+                "manifest_missing": n_manifest_missing,
             },
             "issues": issues,
         }

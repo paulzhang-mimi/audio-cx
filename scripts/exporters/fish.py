@@ -19,22 +19,35 @@ class FishExporter(BaseExporter):
         spk_dir = out_dir / speaker
         spk_dir.mkdir(parents=True, exist_ok=True)
 
-        # 读 manifest 拿 text
-        items = []
+        # 读 manifest, 按 clip 文件名建索引(稳定主键, 不依赖行顺序)
+        items_by_clip: dict[str, dict] = {}
         if manifest.exists():
             with open(manifest, "r", encoding="utf-8") as f:
                 for line in f:
-                    items.append(json.loads(line))
+                    item = json.loads(line)
+                    clip_name = item.get("clip")
+                    if clip_name:
+                        items_by_clip[clip_name] = item
 
         count = 0
-        for idx, clip in enumerate(sorted(clips_dir.glob("*.wav"))):
-            text = items[idx]["text"] if idx < len(items) else ""
-            stem = f"{idx:04d}"
+        missing = 0
+        for clip in sorted(clips_dir.glob("*.wav")):
+            item = items_by_clip.get(clip.name)
+            if item is None:
+                # manifest 找不到该 clip: 跳过(不写空 .lab, 避免音文错位脏数据)
+                missing += 1
+                print(f"[fish] 跳过 {clip.name}: manifest 中无对应记录")
+                continue
+            text = item.get("text", "")
+            # 保留原 clip 名作主键, 不再按下标重编号(消除下标错位隐患)
+            stem = clip.stem
             _resample_copy(clip, spk_dir / f"{stem}.wav", self.target_sr)
             with open(spk_dir / f"{stem}.lab", "w", encoding="utf-8") as f:
                 f.write(text)
             count += 1
 
+        if missing:
+            print(f"[fish] 共 {missing} 个 clip 因 manifest 缺失被跳过")
         return ExportResult(
             model=self.model_name, count=count,
             sample_rate=self.target_sr, output_dir=out_dir,

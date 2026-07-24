@@ -95,6 +95,7 @@ class S5Slice(Stage):
 
             manifest.append({
                 "audio": f"clips/{clip_name}",
+                "clip": clip_name,          # 稳定主键: 下游 fish/s8 按文件名 join, 不再依赖下标顺序
                 "text": text,
                 "duration": round(actual_dur, 2),
                 "type": "nonverbal" if is_nonverbal else "speech",
