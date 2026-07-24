@@ -25,7 +25,7 @@ denoise:
 
 # Demucs 人声分离(去伴奏/BGM,提升转写&分离准确率)
 demucs:
-  enabled: true            # 是否启用(关闭则 s2/s3 用原始 audio.wav)
+  enabled: false           # 纯人声输入, 跳过 demucs
   shifts: 1                # 降噪强度,1=快, 2=更准更慢
   overlap: 0.25            # 分块重叠
 
@@ -68,7 +68,7 @@ output:
 
 # 人工审核(s4b 导出格式)
 review:
-  required: true     # 是否需要人工审核: true=s5 前阻塞等 review.done(现状); false=跳过审核直通全流程
+  required: false    # 是否需要人工审核: true=s5 前阻塞等 review.done(现状); false=跳过审核直通全流程
   format: wav_csv    # wav_csv(拼接试听+csv清单) 或 audacity(完整音频+标签文件)
 
 # 响度匹配(阶段6, TTS 训练数据标准预处理)

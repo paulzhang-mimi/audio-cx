@@ -115,12 +115,17 @@ def process(
         work_name = name or audio_path.stem
         work_dir = work_root / work_name
         work_dir.mkdir(parents=True, exist_ok=True)
-        out_wav = work_dir / "audio.wav"
+
+        # 转码目标: demucs 开 -> audio.wav(s1b 会分离出 vocals); demucs 关 -> vocals.wav
+        # (纯人声输入直接当 vocals, 跳过 s1b, 从 s1c 去噪开始)
+        demucs_enabled = config.get("demucs", {}).get("enabled", False)
+        target_name = "audio.wav" if demucs_enabled else "vocals.wav"
+        out_wav = work_dir / target_name
 
         if not out_wav.exists():
             sr = config["audio"]["sample_rate"]
             ch = config["audio"]["channels"]
-            typer.echo(f"[audio] 转码 {audio_path.name} -> {work_name}/audio.wav ({sr}Hz mono) ...")
+            typer.echo(f"[audio] 转码 {audio_path.name} -> {work_name}/{target_name} ({sr}Hz mono) ...")
             r = subprocess.run(
                 ["ffmpeg", "-y", "-i", str(audio_path),
                  "-vn", "-ac", str(ch), "-ar", str(sr),
@@ -134,9 +139,10 @@ def process(
         else:
             typer.echo(f"[audio] {out_wav} 已存在,跳过转码")
 
-        force_val = force_stage
-        if force_val is not None and force_val < 1.5:
-            force_val = 1.5
+        # 起始阶段: --audio 模式从 s1b(1.5, demucs 开)或 s1c(1.7, demucs 关)开始,
+        # 跳过 s1 抽音轨(已是音频)。用户传 --force-stage 时取较大者。
+        min_stage = 1.7 if not demucs_enabled else 1.5
+        force_val = max(force_stage or 0, min_stage)
 
         ctx = _make_ctx(work_name, config, root, force_val)
         _filter_stages(engine, from_stage, to_stage)
