@@ -28,9 +28,14 @@ logger = logging.getLogger("s1c")
 
 class S1cDenoise(Stage):
     name = "s1c"
+    order: float = 1.7
     description = "DeepFilterNet 去噪去混响"
     produces = ["vocals.wav"]  # 原地覆盖,不新生成文件(检查声音改善)
     requires = ["vocals.wav"]  # 依赖 s1b 的产物
+
+    def skip_if(self, ctx: PipelineContext) -> bool:
+        # denoise.enabled=false 时跳过(当前 df 环境问题临时关闭, 见 OPTIMIZATION_PLAN §6)
+        return not ctx.config.get("denoise", {}).get("enabled", True)
 
     def is_done(self, ctx: PipelineContext) -> bool:
         """去噪后无法用文件存在性判断是否完成,用 denoise_done.flag 标记。"""

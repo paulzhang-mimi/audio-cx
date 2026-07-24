@@ -28,14 +28,18 @@ class Stage:
     """流水线阶段基类。
 
     子类需要:
-      - 设置类属性 name, description, produces, requires
+      - 设置类属性 name, description, produces, requires, order
       - 实现 run(ctx) 方法
+      - 可选重写 skip_if(config) 控制是否跳过(替代 engine 里按名字硬编码的 if 链)
     """
 
     # 阶段标识 (如 "s1", "s1b", "s1c", "s2", ...)
     name: str = ""
     # 人类可读描述
     description: str = ""
+    # 排序序号(显式声明, 替代原来按名字解析的魔法表 order_map)
+    # s1=1, s1b=1.5, s1c=1.7, s2=2, ..., s4b=4.5, ...
+    order: float = 0.0
     # 产物文件名列表 (相对于 vdir 的名字, 如 ["audio.wav"], ["vocals.wav"])
     produces: list[str] = []
     # 前置产物文件名列表 (用于 check_prerequisites)
@@ -57,16 +61,19 @@ class Stage:
             return []
         return [p for p in self.requires if not (ctx.vdir / p).exists()]
 
+    def skip_if(self, ctx: PipelineContext) -> bool:
+        """是否跳过本阶段。默认不跳过。
+
+        子类按配置重写, 如 s1b 返回 not ctx.config.demucs.enabled。
+        engine 调用此钩子替代按 stage.name 硬编码的 if 链。
+        """
+        return False
+
     # 用于排序和比较
     @property
     def stage_number(self) -> float:
-        """解析阶段号用于排序。s1=1, s1b=1.5, s1c=1.7, s2=2, ..."""
-        n = self.name.lstrip("s")
-        # s1b → 1.5, s1c → 1.7 (在 s1b 之后)
-        order_map = {"1b": 1.5, "1c": 1.7, "4b": 4.5}
-        if n in order_map:
-            return order_map[n]
-        return float(n)
+        """排序序号 = 显式声明的 order 类属性(替代按名字解析的魔法表)。"""
+        return self.order
 
     def __repr__(self) -> str:
         return f"Stage({self.name})"

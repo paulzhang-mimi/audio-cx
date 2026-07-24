@@ -54,6 +54,19 @@ def ensure_dir(path: Path) -> Path:
     return path
 
 
+def run_ffmpeg(cmd: list, err_ctx: str = "ffmpeg") -> None:
+    """运行 ffmpeg 命令, 失败抛 RuntimeError(含 stderr 末尾)。
+
+    统一错误处理, 消除各 stage 散落的 subprocess.run(["ffmpeg",...]) + 手写 returncode 检查。
+    cmd 是完整参数列表(含 "ffmpeg" 在首位)。
+    """
+    import subprocess
+    r = subprocess.run(cmd, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        raise RuntimeError(f"{err_ctx}: {r.stderr[-300:]}")
+
+
 def write_json(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:

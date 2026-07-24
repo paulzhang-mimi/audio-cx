@@ -29,9 +29,14 @@ logger = logging.getLogger("s8")
 
 class S8Validate(Stage):
     name = "s8"
+    order: float = 8.0
     description = "质量校验"
     produces = []  # 动态: quality_report.json 在 out_dir
     requires = []
+
+    def skip_if(self, ctx: PipelineContext) -> bool:
+        # validate.enabled=false 时跳过
+        return not ctx.config.get("validate", {}).get("enabled", True)
 
     def is_done(self, ctx: PipelineContext) -> bool:
         return (ctx.out_dir / "quality_report.json").exists()

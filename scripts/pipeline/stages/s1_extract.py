@@ -15,6 +15,7 @@ from pipeline.engine import PipelineContext
 
 class S1Extract(Stage):
     name = "s1"
+    order: float = 1.0
     description = "抽音轨"
     produces = ["audio.wav"]
     requires = []  # 视频文件通过 ctx 传入,不在此检查

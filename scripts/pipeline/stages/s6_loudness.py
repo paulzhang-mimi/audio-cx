@@ -21,9 +21,14 @@ logger = logging.getLogger("s6")
 
 class S6Loudness(Stage):
     name = "s6"
+    order: float = 6.0
     description = "响度匹配"
     produces = []  # 动态: loudness_done.flag 在 out_dir
     requires = []  # clips 目录, 非单一文件
+
+    def skip_if(self, ctx: PipelineContext) -> bool:
+        # loudness.enabled=false 时跳过
+        return not ctx.config.get("loudness", {}).get("enabled", True)
 
     def is_done(self, ctx: PipelineContext) -> bool:
         return (ctx.out_dir / "loudness_done.flag").exists()

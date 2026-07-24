@@ -61,6 +61,23 @@ class BaseExporter(ABC):
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}({self.model_name}, {self.target_sr}Hz)"
 
+    @staticmethod
+    def resample_copy(src: Path, dst: Path, target_sr: int) -> None:
+        """重采样+拷贝 wav 到目标采样率(单声道 pcm_s16le)。
+
+        公共实现, 消除 qwen/fish 各自复制的 _resample_copy。
+        """
+        import subprocess
+        cmd = [
+            "ffmpeg", "-y", "-i", str(src),
+            "-ar", str(target_sr), "-ac", "1", "-c:a", "pcm_s16le",
+            str(dst),
+        ]
+        r = subprocess.run(cmd, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        if r.returncode != 0:
+            raise RuntimeError(f"重采样失败 {src.name}: {r.stderr[-300:]}")
+
 
 def discover_exporters() -> dict[str, BaseExporter]:
     """自动发现 exporters/ 下所有 BaseExporter 子类。

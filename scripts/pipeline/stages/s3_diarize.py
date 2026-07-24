@@ -41,15 +41,14 @@ def get_pipeline(config: dict, root: Path):
 
 class S3Diarize(Stage):
     name = "s3"
+    order: float = 3.0
     description = "说话人分离"
     produces = ["diarization.json"]
     requires = ["audio.wav"]
 
     def _get_audio(self, ctx: PipelineContext) -> Path:
-        vocals = ctx.vdir / "vocals.wav"
-        if vocals.exists():
-            return vocals
-        return ctx.vdir / "audio.wav"
+        from utils import get_processing_audio
+        return get_processing_audio(ctx.vdir, ctx.config)
 
     def run(self, ctx: PipelineContext) -> StageResult:
         from utils import load_audio_as_dict, write_json

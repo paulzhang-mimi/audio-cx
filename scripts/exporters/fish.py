@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 
 from exporters.base import BaseExporter, ExportResult
@@ -43,7 +42,7 @@ class FishExporter(BaseExporter):
             text = item.get("text", "")
             # 保留原 clip 名作主键, 不再按下标重编号(消除下标错位隐患)
             stem = clip.stem
-            _resample_copy(clip, spk_dir / f"{stem}.wav", sr)
+            self.resample_copy(clip, spk_dir / f"{stem}.wav", sr)
             with open(spk_dir / f"{stem}.lab", "w", encoding="utf-8") as f:
                 f.write(text)
             count += 1
@@ -54,15 +53,3 @@ class FishExporter(BaseExporter):
             model=self.model_name, count=count,
             sample_rate=sr, output_dir=out_dir,
         )
-
-
-def _resample_copy(src: Path, dst: Path, target_sr: int) -> None:
-    cmd = [
-        "ffmpeg", "-y", "-i", str(src),
-        "-ar", str(target_sr), "-ac", "1", "-c:a", "pcm_s16le",
-        str(dst),
-    ]
-    r = subprocess.run(cmd, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace")
-    if r.returncode != 0:
-        raise RuntimeError(f"重采样失败 {src.name}: {r.stderr[-300:]}")

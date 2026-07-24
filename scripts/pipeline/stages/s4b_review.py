@@ -20,6 +20,7 @@ GAP_SECONDS = 0.5
 
 class S4bReview(Stage):
     name = "s4b"
+    order: float = 4.5
     description = "导出审核文件"
     produces = ["review.csv"]  # wav_csv 模式; audacity 模式检查 review_audacity.txt
     requires = ["target_segments.json"]
@@ -48,10 +49,8 @@ class S4bReview(Stage):
         )
 
     def _get_audio_source(self, ctx: PipelineContext) -> Path:
-        vocals = ctx.vdir / "vocals.wav"
-        if vocals.exists():
-            return vocals
-        return ctx.vdir / "audio.wav"
+        from utils import get_processing_audio
+        return get_processing_audio(ctx.vdir, ctx.config)
 
     def _export_wav_csv(self, ctx: PipelineContext, ts: dict) -> dict:
         from utils import trim_silence

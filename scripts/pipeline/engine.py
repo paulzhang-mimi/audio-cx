@@ -80,23 +80,9 @@ class PipelineEngine:
         results: list[StageResult] = []
 
         for stage in self.stages:
-            # 检查是否要跳过
-            skip_reason = None
-
-            # 1. demucs 开关
-            if stage.name == "s1b" and not self.config.get("demucs", {}).get("enabled", False):
-                skip_reason = "demucs.enabled=false"
-            # 2. denoise 开关
-            if stage.name == "s1c" and not self.config.get("denoise", {}).get("enabled", True):
-                skip_reason = "denoise.enabled=false"
-            # 3. loudness 开关
-            if stage.name == "s6" and not self.config.get("loudness", {}).get("enabled", True):
-                skip_reason = "loudness.enabled=false"
-            # 4. validate 开关
-            if stage.name == "s8" and not self.config.get("validate", {}).get("enabled", True):
-                skip_reason = "validate.enabled=false"
-
-            if skip_reason:
+            # 跳过判定: 委托给 stage 自身的 skip_if 钩子(替代按 stage.name 硬编码的 if 链)
+            if stage.skip_if(ctx):
+                skip_reason = f"{stage.name}.skip_if()=True"
                 logger.info("[%s] %s 跳过: %s", ctx.video_name, stage.name, skip_reason)
                 results.append(StageResult(ok=True, message=f"跳过: {skip_reason}"))
                 continue

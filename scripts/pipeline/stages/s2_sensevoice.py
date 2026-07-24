@@ -96,15 +96,14 @@ def get_model(config: dict, root: Path):
 
 class S2SenseVoice(Stage):
     name = "s2"
+    order: float = 2.0
     description = "SenseVoice 转写+情感检测"
     produces = ["transcript.json"]
     requires = ["audio.wav"]
 
     def _get_audio(self, ctx: PipelineContext) -> Path:
-        vocals = ctx.vdir / "vocals.wav"
-        if vocals.exists():
-            return vocals
-        return ctx.vdir / "audio.wav"
+        from utils import get_processing_audio
+        return get_processing_audio(ctx.vdir, ctx.config)
 
     def run(self, ctx: PipelineContext) -> StageResult:
         from utils import write_json

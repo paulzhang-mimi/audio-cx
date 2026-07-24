@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import csv
 import json
-import subprocess
 from pathlib import Path
 
 from pipeline.stage import Stage, StageResult
@@ -17,14 +16,14 @@ from pipeline.engine import PipelineContext
 
 
 def _run_ffmpeg(cmd: list[str], err_ctx: str) -> None:
-    r = subprocess.run(cmd, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace")
-    if r.returncode != 0:
-        raise RuntimeError(f"{err_ctx}: {r.stderr[-300:]}")
+    # 委托给 utils.run_ffmpeg(统一错误处理); 保留本文件内的别名以减少改动
+    from utils import run_ffmpeg
+    run_ffmpeg(cmd, err_ctx)
 
 
 class S5Slice(Stage):
     name = "s5"
+    order: float = 5.0
     description = "切片输出"
     produces = []  # 动态: manifest.jsonl 在 out_dir 下,不走 vdir
     requires = ["target_segments.json"]

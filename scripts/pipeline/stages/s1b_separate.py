@@ -35,9 +35,14 @@ def get_model():
 
 class S1bSeparate(Stage):
     name = "s1b"
+    order: float = 1.5
     description = "Demucs 去伴奏"
     produces = ["vocals.wav"]
     requires = ["audio.wav"]
+
+    def skip_if(self, ctx: PipelineContext) -> bool:
+        # demucs.enabled=false 时跳过(关闭则 s2/s3 用原始 audio.wav)
+        return not ctx.config.get("demucs", {}).get("enabled", False)
 
     def run(self, ctx: PipelineContext) -> StageResult:
         from demucs.apply import apply_model

@@ -32,6 +32,7 @@ def get_encoder() -> VoiceEncoder:
 
 class S4Match(Stage):
     name = "s4"
+    order: float = 4.0
     description = "声纹比对锁定目标"
     produces = ["target_segments.json"]
     requires = ["diarization.json", "audio.wav"]

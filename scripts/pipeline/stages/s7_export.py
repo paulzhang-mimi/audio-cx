@@ -17,6 +17,7 @@ logger = logging.getLogger("s7")
 
 class S7Export(Stage):
     name = "s7"
+    order: float = 7.0
     description = "导出训练集"
     produces = []  # 动态: export_done.flag 在 out_dir
     requires = []
