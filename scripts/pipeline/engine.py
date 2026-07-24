@@ -9,11 +9,14 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from .stage import Stage, StageResult
+
+logger = logging.getLogger("engine")
 
 
 @dataclass
@@ -94,6 +97,7 @@ class PipelineEngine:
                 skip_reason = "validate.enabled=false"
 
             if skip_reason:
+                logger.info("[%s] %s 跳过: %s", ctx.video_name, stage.name, skip_reason)
                 results.append(StageResult(ok=True, message=f"跳过: {skip_reason}"))
                 continue
 
@@ -118,16 +122,18 @@ class PipelineEngine:
                 break
 
             # 8. 执行
-            print(f"[{ctx.video_name}] 运行 {stage.name} ({stage.description}) ...")
+            logger.info("[%s] 运行 %s (%s) ...", ctx.video_name, stage.name, stage.description)
             try:
                 result = stage.run(ctx)
                 results.append(result)
                 if not result.ok:
-                    print(f"[{ctx.video_name}] {stage.name} 失败: {result.message}")
+                    logger.error("[%s] %s 失败: %s", ctx.video_name, stage.name, result.message)
                     break
             except Exception as e:
+                # logger.exception 保留完整 traceback(原代码只存 str(e) 丢失 traceback,
+                # 本次踩过 slice 静默失败的坑——异常信息被吞)。message 仍存 str(e) 给 status 用。
+                logger.exception("[%s] %s 异常", ctx.video_name, stage.name)
                 results.append(StageResult(ok=False, message=str(e)))
-                print(f"[{ctx.video_name}] {stage.name} 异常: {e}")
                 break
 
         return results

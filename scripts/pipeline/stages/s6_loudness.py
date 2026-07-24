@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import logging
 import statistics
 from pathlib import Path
 
@@ -14,6 +15,8 @@ import soundfile as sf
 
 from pipeline.stage import Stage, StageResult
 from pipeline.engine import PipelineContext
+
+logger = logging.getLogger("s6")
 
 
 class S6Loudness(Stage):
@@ -37,7 +40,7 @@ class S6Loudness(Stage):
         if not clips:
             return StageResult(ok=True, message="无片段")
 
-        print(f"[s6] {ctx.video_name}: 归一化 {len(clips)} 个片段到 {target_lufs} LUFS ...")
+        logger.info(f"{ctx.video_name}: 归一化 {len(clips)} 个片段到 {target_lufs} LUFS ...")
         done, skipped_short, failed = 0, 0, 0
         failed_clips: list[str] = []
         loudness_before = []
@@ -68,7 +71,7 @@ class S6Loudness(Stage):
                 loudness_before.append(original_lufs)
             except Exception as e:
                 # 真实处理失败(IO/格式/编码异常)— 记录, 不写 done flag
-                print(f"[s6]   {clip.name} 处理失败: {e}")
+                logger.error(f"{clip.name} 处理失败: {e}")
                 failed += 1
                 failed_clips.append(clip.name)
 

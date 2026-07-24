@@ -6,11 +6,14 @@
 
 from __future__ import annotations
 
+import logging
 import warnings
 from pathlib import Path
 
 from pipeline.stage import Stage, StageResult
 from pipeline.engine import PipelineContext
+
+logger = logging.getLogger("s3")
 
 warnings.filterwarnings("ignore", message=".*torchcodec.*")
 
@@ -25,14 +28,14 @@ def get_pipeline(config: dict, root: Path):
         config_path = root / config["paths"]["diarization_config"]
         if not config_path.exists():
             raise FileNotFoundError(f"diarization config 不存在: {config_path}")
-        print(f"[s3] 加载 pipeline {config_path.parent.name} ...")
+        logger.info(f"加载 pipeline {config_path.parent.name} ...")
         _pipeline = Pipeline.from_pretrained(str(config_path))
         if config["diarization"]["device"] == "cuda" and torch.cuda.is_available():
             _pipeline.to(torch.device("cuda"))
-            print(f"[s3] pipeline on GPU: {torch.cuda.get_device_name(0)}")
+            logger.info(f"pipeline on GPU: {torch.cuda.get_device_name(0)}")
         else:
-            print("[s3] 警告: 使用 CPU")
-        print("[s3] pipeline 加载完成")
+            logger.warning("警告: 使用 CPU")
+        logger.info("pipeline 加载完成")
     return _pipeline
 
 

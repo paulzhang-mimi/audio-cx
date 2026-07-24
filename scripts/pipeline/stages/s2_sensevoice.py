@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import subprocess
 import tempfile
@@ -16,6 +17,8 @@ from pathlib import Path
 
 from pipeline.stage import Stage, StageResult
 from pipeline.engine import PipelineContext
+
+logger = logging.getLogger("s2")
 
 _model = None
 
@@ -73,21 +76,21 @@ def get_model(config: dict, root: Path):
             for cand in candidates:
                 if (cand / "model.pt").exists():
                     model_arg = str(cand)
-                    print(f"[s2] 使用本地模型: {model_arg}")
+                    logger.info(f"使用本地模型: {model_arg}")
                     break
             else:
-                print(f"[s2] sensevoice_local={local_rel} 未找到 model.pt, 回退 ModelScope id(可能需联网)")
+                logger.warning(f"sensevoice_local={local_rel} 未找到 model.pt, 回退 ModelScope id(可能需联网)")
         else:
-            print("[s2] 未配置 sensevoice_local, 用 ModelScope id(可能需联网)")
+            logger.warning("未配置 sensevoice_local, 用 ModelScope id(可能需联网)")
 
-        print(f"[s2] 加载 SenseVoiceSmall ({device}) ...")
+        logger.info(f"加载 SenseVoiceSmall ({device}) ...")
         _model = AutoModel(
             model=model_arg,
             disable_pbar=True,
             disable_update=True,
             device=device if device == "cuda" else "cpu",
         )
-        print("[s2] SenseVoiceSmall 加载完成")
+        logger.info("SenseVoiceSmall 加载完成")
     return _model
 
 
@@ -113,7 +116,7 @@ class S2SenseVoice(Stage):
 
         data, sr = sf.read(str(audio_wav))
         total_duration = len(data) / sr
-        print(f"[s2] 转写 {ctx.video_name} ({audio_wav.name}, {total_duration:.0f}s) ...")
+        logger.info(f"转写 {ctx.video_name} ({audio_wav.name}, {total_duration:.0f}s) ...")
 
         chunk_secs = 120
         all_segments = []
@@ -123,7 +126,7 @@ class S2SenseVoice(Stage):
         for i, chunk_start in enumerate(chunks):
             chunk_end = min(chunk_start + chunk_secs, total_duration)
             chunk_dur = chunk_end - chunk_start
-            print(f"[s2]   chunk {i+1}/{n_chunks} ({chunk_start:.0f}s-{chunk_end:.0f}s) ...", end=" ", flush=True)
+            print(f"chunk {i+1}/{n_chunks} ({chunk_start:.0f}s-{chunk_end:.0f}s) ...", end=" ", flush=True)
 
             # tempfile.mktemp 已废弃(有竞态), 改 NamedTemporaryFile(delete=False) + finally 清理
             with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as _tf:
@@ -135,7 +138,7 @@ class S2SenseVoice(Stage):
                 capture_output=True,
             )
             if r.returncode != 0 or not chunk_wav.exists():
-                print("ffmpeg fail")
+                logger.warning("ffmpeg fail")
                 continue
 
             try:
@@ -148,7 +151,7 @@ class S2SenseVoice(Stage):
                 chunk_wav.unlink()
 
             if not result or len(result) == 0:
-                print("no result")
+                logger.warning("no result")
                 continue
 
             raw = result[0]
@@ -156,14 +159,14 @@ class S2SenseVoice(Stage):
 
             text = parsed["text"]
             if not text or text in ("。", "."):
-                print("empty")
+                logger.warning("empty")
                 continue
 
             # 按标点切句, 按字符位置估计时间戳
             sentences = self._split_text_to_sentences(
                 text, chunk_start, chunk_end, parsed)
             all_segments.extend(sentences)
-            print(f"{len(sentences)}句")
+            print(f"{len(sentences)}句")  # inline progress (completes line above); keep as print
 
         # 合并
         merged = self._deduplicate_segments(all_segments)

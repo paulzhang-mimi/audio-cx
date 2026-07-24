@@ -482,10 +482,15 @@ def clean(
 
 def _make_ctx(vname: str, config: dict, root: Path, force_stage: float | None = None):
     from pipeline.engine import PipelineContext
-    work_dir = root / config["paths"]["work_dir"] / vname
+    from pipeline.logging_setup import setup_logging
+    work_root = root / config["paths"]["work_dir"]            # work/(不含 vname)
+    work_dir = work_root / vname                              # work/<vname>/
     out_dir = root / config["paths"]["output_dir"] / vname
     work_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
+    # 配置 logging: 控制台 INFO + 写 work/<vname>/pipeline.log (DEBUG, 含 traceback)。
+    # 注意传 work_root(不含 vname), setup_logging 内部再拼 video_name。
+    setup_logging(video_name=vname, work_dir=work_root)
     return PipelineContext(
         video_name=vname, vdir=work_dir, out_dir=out_dir,
         config=config, root=root, force_stage=force_stage,

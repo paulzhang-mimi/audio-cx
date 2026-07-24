@@ -6,12 +6,15 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from faster_whisper import WhisperModel
 
 from pipeline.stage import Stage, StageResult
 from pipeline.engine import PipelineContext
+
+logger = logging.getLogger("s2")
 
 _model: WhisperModel | None = None
 
@@ -22,13 +25,13 @@ def get_model(config: dict, root: Path) -> WhisperModel:
         model_dir = root / config["paths"]["whisper_model"]
         if not model_dir.exists():
             raise FileNotFoundError(f"whisper 模型目录不存在: {model_dir}")
-        print(f"[s2] 加载 whisper {model_dir.name} ({config['asr']['device']}) ...")
+        logger.info(f"加载 whisper {model_dir.name} ({config['asr']['device']}) ...")
         _model = WhisperModel(
             str(model_dir),
             device=config["asr"]["device"],
             compute_type=config["asr"]["compute_type"],
         )
-        print("[s2] 模型加载完成")
+        logger.info("模型加载完成")
     return _model
 
 

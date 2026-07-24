@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import logging
 import subprocess
 import tempfile
 from pathlib import Path
@@ -16,13 +17,15 @@ from resemblyzer import VoiceEncoder, preprocess_wav
 from pipeline.stage import Stage, StageResult
 from pipeline.engine import PipelineContext
 
+logger = logging.getLogger("s4")
+
 _encoder: VoiceEncoder | None = None
 
 
 def get_encoder() -> VoiceEncoder:
     global _encoder
     if _encoder is None:
-        print("[s4] 加载 VoiceEncoder ...")
+        logger.info("加载 VoiceEncoder ...")
         _encoder = VoiceEncoder()
     return _encoder
 
@@ -53,7 +56,7 @@ class S4Match(Stage):
             write_json(ctx.vdir / "target_segments.json", result)
             return StageResult(ok=True, message="无说话人")
 
-        print(f"[s4] 对 {len(speakers)} 个说话人计算相似度 ...")
+        logger.info(f"对 {len(speakers)} 个说话人计算相似度 ...")
         sims = {}
         skipped_speakers = []
         for spk in speakers:
@@ -61,11 +64,11 @@ class S4Match(Stage):
             if emb is None:
                 # 该说话人没有足够长的有效片段可提取嵌入,跳过(不用混合音频凑)
                 skipped_speakers.append(spk)
-                print(f"[s4]   {spk}: 跳过(无有效片段可提取嵌入)")
+                logger.warning(f"{spk}: 跳过(无有效片段可提取嵌入)")
                 continue
             sim = cosine_similarity(ref_emb, emb)
             sims[spk] = sim
-            print(f"[s4]   {spk}: similarity={sim:.4f}")
+            logger.info(f"{spk}: similarity={sim:.4f}")
 
         if not sims:
             # 所有说话人都没提取到嵌入(极端情况),明确报错而非悄悄退化
@@ -91,7 +94,7 @@ class S4Match(Stage):
                 "all_sims": {k: round(v, 4) for k, v in sims.items()},
             }
         else:
-            print(f"[s4] 锁定目标: {best_spk} (sim={best_sim:.4f})")
+            logger.info(f"锁定目标: {best_spk} (sim={best_sim:.4f})")
 
             # 保护: 时长占比过低警告
             total_dur = sum(d["end"] - d["start"] for d in diarization)
@@ -99,7 +102,7 @@ class S4Match(Stage):
             dur_ratio = target_dur / total_dur if total_dur > 0 else 0
             min_ratio = cfg_match.get("min_target_duration_ratio", 0.05)
             if dur_ratio < min_ratio:
-                print(f"[s4] 警告: 目标 {best_spk} 时长仅 {target_dur:.1f}s (占比 {dur_ratio:.1%})")
+                logger.warning(f"警告: 目标 {best_spk} 时长仅 {target_dur:.1f}s (占比 {dur_ratio:.1%})")
 
             result = {
                 "target_speaker": best_spk,
@@ -159,19 +162,19 @@ class S4Match(Stage):
                 cache_valid = False
         # 兼容旧缓存(只有 .npy 无 .meta.json): 不信任, 重算
         if cache_valid:
-            print(f"[s4] 参考声纹缓存有效 -> {cache.name}")
+            logger.info(f"参考声纹缓存有效 -> {cache.name}")
             return np.load(cache)
 
         from utils import ensure_dir
         ensure_dir(cache.parent)
         if cache.exists():
-            print(f"[s4] 参考音频已变更, 重新提取声纹 {ref_path.name} ...")
+            logger.info(f"参考音频已变更, 重新提取声纹 {ref_path.name} ...")
         else:
-            print(f"[s4] 提取参考声纹 {ref_path.name} ...")
+            logger.info(f"提取参考声纹 {ref_path.name} ...")
         emb = embed_wav_file(ref_path, ctx.config["matching"]["ref_segment_seconds"])
         np.save(cache, emb)
         meta_path.write_text(_json.dumps(cur_meta, ensure_ascii=False), encoding="utf-8")
-        print(f"[s4] 参考声纹已缓存 -> {cache.name}")
+        logger.info(f"参考声纹已缓存 -> {cache.name}")
         return emb
 
     def _speaker_embedding(self, diarization, speaker, audio_wav, ctx):

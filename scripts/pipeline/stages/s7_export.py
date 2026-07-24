@@ -6,10 +6,13 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from pipeline.stage import Stage, StageResult
 from pipeline.engine import PipelineContext
+
+logger = logging.getLogger("s7")
 
 
 class S7Export(Stage):
@@ -41,7 +44,7 @@ class S7Export(Stage):
         for model_name in exporter_models:
             exporter = all_exporters.get(model_name)
             if exporter is None:
-                print(f"[s7] 未知模型格式: {model_name},跳过")
+                logger.warning(f"未知模型格式: {model_name},跳过")
                 continue
 
             # 使用 config 中的 sample_rate 覆盖默认值(作参数传入, 不再改导出器单例属性)
@@ -56,10 +59,10 @@ class S7Export(Stage):
             if model_name == "fish":
                 kwargs["speaker"] = ctx.config.get("export", {}).get("fish_speaker", "SPK1")
 
-            print(f"[s7] {ctx.video_name}: 导出 {exporter.label} ({target_sr}Hz) ...")
+            logger.info(f"{ctx.video_name}: 导出 {exporter.label} ({target_sr}Hz) ...")
             er = exporter.export(clips_dir, manifest, out_dir, **kwargs)
             results[model_name] = er.count
-            print(f"[s7]   {model_name}: {er.count} 个样本 ({target_sr}Hz) -> datasets/{model_name}/")
+            logger.info(f"{model_name}: {er.count} 个样本 ({target_sr}Hz) -> datasets/{model_name}/")
 
         flag_path = ctx.out_dir / "export_done.flag"
         flag_path.write_text(

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +23,8 @@ import soundfile as sf
 
 from pipeline.stage import Stage, StageResult
 from pipeline.engine import PipelineContext
+
+logger = logging.getLogger("s8")
 
 
 class S8Validate(Stage):
@@ -62,7 +65,7 @@ class S8Validate(Stage):
         n_manifest_missing = 0
 
         clips = sorted(clips_dir.glob("*.wav"))
-        print(f"[s8] {ctx.video_name}: 校验 {len(clips)} 个片段 ...")
+        logger.info(f"{ctx.video_name}: 校验 {len(clips)} 个片段 ...")
 
         for idx, clip in enumerate(clips):
             try:

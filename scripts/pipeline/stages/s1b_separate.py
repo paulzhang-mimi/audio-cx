@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import torch
@@ -13,6 +14,8 @@ import torchaudio
 
 from pipeline.stage import Stage, StageResult
 from pipeline.engine import PipelineContext
+
+logger = logging.getLogger("s1b")
 
 _model = None
 
@@ -23,10 +26,10 @@ def get_model():
     if _model is None:
         from demucs.pretrained import get_model as _get_model
         device = "cuda" if torch.cuda.is_available() else "cpu"
-        print(f"[s1b] 加载 htdemucs ({device}) ...")
+        logger.info(f"加载 htdemucs ({device}) ...")
         _model = _get_model("htdemucs")
         _model.to(torch.device(device))
-        print(f"[s1b] htdemucs 加载完成")
+        logger.info("htdemucs 加载完成")
     return _model
 
 
@@ -55,7 +58,7 @@ class S1bSeparate(Stage):
 
         shifts = cfg.get("shifts", 1)
         overlap = cfg.get("overlap", 0.25)
-        print(f"[s1b] 分离中 (shifts={shifts}, overlap={overlap}) ...")
+        logger.info(f"分离中 (shifts={shifts}, overlap={overlap}) ...")
         with torch.no_grad():
             sources = apply_model(model, wav, shifts=shifts, split=True,
                                   overlap=overlap, progress=True)

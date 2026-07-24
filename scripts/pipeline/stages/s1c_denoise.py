@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import torch
@@ -21,6 +22,8 @@ import torchaudio
 
 from pipeline.stage import Stage, StageResult
 from pipeline.engine import PipelineContext
+
+logger = logging.getLogger("s1c")
 
 
 class S1cDenoise(Stage):
@@ -47,7 +50,7 @@ class S1cDenoise(Stage):
             )
 
         model_name = cfg.get("model", "deepfilternet3")
-        print(f"[s1c] 加载 {model_name} ({device}) ...")
+        logger.info(f"加载 {model_name} ({device}) ...")
         df_model, df_state, _ = init_df(
             model_base_dir=None,  # 用默认路径
             post_filter=False,     # DeepFilterNet3 自带后置滤波
@@ -71,7 +74,7 @@ class S1cDenoise(Stage):
             wav_input = torchaudio.functional.resample(
                 wav_input.unsqueeze(0), sr, target_sr).squeeze(0)
 
-        print(f"[s1c] 去噪中 ({len(wav_input) / target_sr:.1f}s, {device}) ...")
+        logger.info(f"去噪中 ({len(wav_input) / target_sr:.1f}s, {device}) ...")
         with torch.no_grad():
             enhanced = enhance(df_model, df_state, wav_input.unsqueeze(0))
 
