@@ -1,0 +1,311 @@
+aiohappyeyeballs==2.6.1
+aiohttp==3.13.5
+aiosignal==1.4.0
+alembic==1.18.4
+anaconda-anon-usage @ file:///home/task_177490767889375/croot/anaconda-anon-usage_1774907925443/work
+anaconda-auth @ file:///home/task_177681132732760/croot/anaconda-cloud-auth-split_1776812130933/work
+anaconda-cli-base @ file:///home/task_177546922169020/croot/anaconda-cli-base_1775469250358/work
+annotated-doc==0.0.4
+annotated-types @ file:///home/task_176174487847081/conda-bld/annotated-types_1761744928471/work
+anthropic==0.105.2
+antlr4-python3-runtime==4.9.3
+anyio @ file:///home/task_177313440431767/croot/anyio_1773134428538/work
+APScheduler==3.11.2
+archspec @ file:///home/task_175812491784513/conda-bld/archspec_1758124989039/work
+asteroid-filterbanks==0.4.0
+asyncio==4.0.0
+asyncpg==0.31.0
+attrs==26.1.0
+audioop-lts==0.2.2
+audioread==3.1.0
+Authlib==1.7.2
+av==17.0.1
+babel==2.18.0
+backrefs==7.0
+bcrypt==5.0.0
+black==26.5.1
+blake3==1.0.8
+boltons @ file:///croot/boltons_1751383775419/work
+brotli==1.2.0
+brotlicffi @ file:///home/task_176496126124857/conda-bld/brotlicffi_1764961326114/work
+cachetools==7.1.4
+cashews==7.5.0
+certifi @ file:///home/task_177697098542695/croot/certifi_1776971111806/work/certifi
+cffi==2.0.0
+charset-normalizer @ file:///home/task_176174481524083/conda-bld/charset-normalizer_1761744828711/work
+click @ file:///home/task_176433224228540/conda-bld/click_1764332256338/work
+cloudpickle==3.1.2
+color-matcher==0.6.0
+colorama==0.4.6
+colorlog==6.10.1
+comfy-aimdo==0.3.0
+comfy-kitchen==0.2.8
+comfyui-embedded-docs==0.4.4
+comfyui-workflow-templates-core==0.3.228
+comfyui-workflow-templates-media-api==0.3.75
+comfyui-workflow-templates-media-image==0.3.137
+comfyui-workflow-templates-media-other==0.3.194
+comfyui-workflow-templates-media-video==0.3.84
+comfyui_frontend_package==1.43.17
+comfyui_workflow_templates==0.9.72
+conda @ file:///home/task_177585116263960/croot/conda_1775852100438/work/conda-src
+conda-anaconda-telemetry @ file:///croot/conda-anaconda-telemetry_1755883788794/work
+conda-anaconda-tos @ file:///croot/conda-anaconda-tos_1755123313635/work
+conda-content-trust @ file:///home/task_177526675282743/croot/conda-content-trust_1775266795331/work
+conda-libmamba-solver @ file:///home/task_177680598199370/croot/conda-libmamba-solver_1776806057595/work/src
+conda-package-handling @ file:///home/task_176236637997838/conda-bld/conda-package-handling_1762366405159/work
+conda_package_streaming @ file:///home/task_176236152622180/conda-bld/conda-package-streaming_1762361633858/work
+contextvars==2.4
+contourpy==1.3.3
+cryptography @ file:///home/task_176009247093364/conda-bld/cryptography-split_1760092601830/work
+ctranslate2==4.8.0
+cuda-bindings==13.2.0
+cuda-pathfinder==1.5.4
+cuda-toolkit==13.0.2
+cycler==0.12.1
+damei==1.1.135
+ddt==1.7.2
+decorator==5.3.1
+demucs==4.0.1
+distro @ file:///work/perseverance-python-buildout/croot/distro_1728396110052/work
+docstring_parser==0.18.0
+docutils==0.22.4
+dora_search==0.1.12
+easydict==1.13
+ecdsa==0.19.2
+einops==0.8.2
+fastapi==0.136.1
+faster-whisper==1.2.1
+filelock==3.29.0
+flatbuffers==25.12.19
+fonttools==4.62.1
+frozendict @ file:///home/task_176175049677026/conda-bld/frozendict_1761750665451/work
+frozenlist==1.8.0
+fsspec==2026.4.0
+geopandas==1.1.3
+gguf==0.19.0
+ghp-import==2.1.0
+glfw==2.10.0
+googleapis-common-protos==1.75.0
+gradio_client==2.5.0
+greenlet==3.5.0
+groovy==0.1.2
+grpcio==1.81.1
+h11 @ file:///home/task_176193111687894/conda-bld/h11_1761931259172/work
+hepai==1.4.5
+hf-gradio==0.4.1
+hf-xet==1.5.0
+httpcore @ file:///croot/httpcore_1748526048470/work
+httpx @ file:///home/task_176044729083783/conda-bld/httpx_1760447344657/work
+httpx-sse==0.4.3
+huggingface_hub==1.14.0
+idna @ file:///home/task_176191175488988/conda-bld/idna_1761911981595/work
+ImageIO==2.37.3
+immutables==0.21
+iniconfig==2.3.0
+invoke==3.0.3
+itsdangerous==2.2.0
+jaraco.classes @ file:///croot/jaraco.classes_1755516327832/work
+jaraco.context @ file:///home/task_176947759528748/croot/jaraco.context_1769477842447/work
+jaraco.functools @ file:///home/task_176838874890348/croot/jaraco.functools_1768389366336/work
+jeepney @ file:///tmp/build/80754af9/jeepney_1627537048313/work
+Jinja2==3.1.6
+jiter==0.15.0
+joblib==1.5.3
+joserfc==1.6.8
+jsonpatch @ file:///work/perseverance-python-buildout/croot/jsonpatch_1728399595941/work
+jsonpointer @ file:///home/task_177443285493046/croot/jsonpointer_1774432880631/work
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+julius==0.2.8
+keyring @ file:///home/task_176363713576885/conda-bld/keyring_1763637184857/work
+kiwisolver==1.5.0
+kornia==0.8.2
+kornia_rs==0.1.11
+lameenc==1.8.4
+lazy-loader==0.5
+libmambapy @ file:///home/task_177669999816871/croot/mamba-split_1776700366233/work/libmambapy
+librosa==0.11.0
+lightning==2.6.5
+lightning-utilities==0.15.3
+llvmlite==0.48.0
+lxml==6.1.0
+Mako==1.3.12
+Markdown==3.10.2
+markdown-it-py @ file:///home/task_176700162971740/croot/markdown-it-py_1767001650253/work
+MarkupSafe==3.0.3
+matplotlib==3.10.9
+mcp==1.27.2
+mdurl @ file:///home/task_175855216352428/conda-bld/mdurl_1758552176751/work
+menuinst @ file:///home/task_176538230483207/conda-bld/menuinst_1765382366331/work
+mergedeep==1.3.4
+mkdocs==1.6.1
+mkdocs-autorefs==1.4.4
+mkdocs-get-deps==0.2.2
+mkdocs-material==9.7.6
+mkdocs-material-extensions==1.3.1
+mkdocs-static-i18n==1.3.1
+mkdocstrings==1.0.4
+modelscope==1.38.0
+modelscope-hub==0.1.6
+more-itertools @ file:///home/task_177581903763312/croot/more-itertools_1775819395840/work
+mpmath==1.3.0
+msgpack @ file:///croot/msgpack-python_1750958623279/work
+mss==10.2.0
+multidict==6.7.1
+mypy_extensions==1.1.0
+narwhals==2.23.0
+networkx==3.6.1
+numba==0.66.0
+numpy==2.4.4
+nvidia-cublas==13.1.0.3
+nvidia-cuda-cupti==13.0.85
+nvidia-cuda-nvrtc==13.0.88
+nvidia-cuda-runtime==13.0.96
+nvidia-cudnn-cu13==9.19.0.56
+nvidia-cufft==12.0.0.61
+nvidia-cufile==1.15.1.6
+nvidia-curand==10.4.0.35
+nvidia-cusolver==12.0.4.66
+nvidia-cusparse==12.6.3.3
+nvidia-cusparselt-cu13==0.8.0
+nvidia-nccl-cu13==2.28.9
+nvidia-nvjitlink==13.0.88
+nvidia-nvshmem-cu13==3.4.5
+nvidia-nvtx==13.0.85
+omegaconf==2.3.1
+onnxruntime==1.27.0
+openai==2.38.0
+opencv-python-headless==4.13.0.92
+opentelemetry-api==1.43.0
+opentelemetry-exporter-otlp==1.43.0
+opentelemetry-exporter-otlp-proto-common==1.43.0
+opentelemetry-exporter-otlp-proto-grpc==1.43.0
+opentelemetry-exporter-otlp-proto-http==1.43.0
+opentelemetry-proto==1.43.0
+opentelemetry-sdk==1.43.0
+opentelemetry-semantic-conventions==0.64b0
+openunmix==1.3.0
+optuna==4.9.0
+orjson==3.11.9
+packaging==26.0
+paginate==0.5.7
+pandas==3.0.3
+paramiko==5.0.0
+passlib==1.7.4
+pathspec==1.1.1
+pillow==12.2.0
+pkce @ file:///work/perseverance-python-buildout/croot/pkce_1728388093137/work
+platformdirs @ file:///home/task_177365214898855/croot/platformdirs_1773652963129/work
+pluggy @ file:///home/task_177697287633370/croot/pluggy_1776972917169/work
+pooch==1.9.0
+primePy==1.3
+propcache==0.5.2
+protobuf==7.34.1
+psutil==7.2.2
+psycopg2-binary==2.9.12
+pyannote-audio==4.0.7
+pyannote-core==6.0.1
+pyannote-database==6.1.1
+pyannote-metrics==4.1
+pyannote-pipeline==4.0.0
+pyannoteai-sdk==0.4.0
+pyasn1==0.6.3
+pycosat @ file:///croot/pycosat_1736868416091/work
+pycparser @ file:///home/task_177495969264897/croot/pycparser_1774959744365/work
+pydantic @ file:///home/task_177676175720061/croot/pydantic_1776761799833/work
+pydantic-settings @ file:///home/task_176416496069032/conda-bld/pydantic-settings_1764165165402/work
+pydantic_core @ file:///home/task_177669498737047/croot/pydantic-core_1776695032910/work
+pydub==0.25.1
+Pygments @ file:///home/task_177512698095713/croot/pygments_1775127017410/work
+PyJWT @ file:///home/task_177377321285166/croot/pyjwt_1773773790894/work
+pymdown-extensions==10.21.3
+PyMySQL==1.1.3
+PyNaCl==1.6.2
+pyogrio==0.12.1
+PyOpenGL==3.1.10
+pyparsing==3.3.2
+pyproj==3.7.2
+PySocks @ file:///home/task_176175235884818/conda-bld/pysocks_1761753009495/work
+pytest==9.0.3
+pytest-asyncio==1.4.0
+python-dateutil==2.9.0.post0
+python-dotenv @ file:///home/task_176855885656798/croot/python-dotenv_1768559688221/work
+python-freeipa==1.0.10
+python-jose==3.5.0
+python-multipart==0.0.28
+pytokens==0.4.1
+pytorch-lightning==2.6.5
+pytorch-metric-learning==2.9.0
+pytz==2026.2
+PyYAML==6.0.3
+pyyaml_env_tag==1.1
+readchar @ file:///home/task_176061336965958/conda-bld/readchar_1760613437376/work
+referencing==0.37.0
+regex==2026.4.4
+requests @ file:///home/task_177506603358355/croot/requests_1775066075144/work
+Resemblyzer==0.1.4
+retrying==1.4.2
+rich @ file:///home/task_176037557612320/conda-bld/rich_1760375632000/work
+rpds-py==2026.5.1
+rsa==4.9.1
+ruamel.yaml @ file:///home/task_176253595903435/conda-bld/ruamel.yaml_1762535972567/work
+ruamel.yaml.clib @ file:///home/task_176253026438192/conda-bld/ruamel.yaml.clib_1762530278005/work
+safehttpx==0.1.7
+safetensors==0.7.0
+scikit-learn==1.9.0
+scipy==1.17.1
+SecretStorage @ file:///home/task_177512694364126/croot/secretstorage_1775127010526/work
+semantic-version==2.10.0
+semver @ file:///home/task_176190313959014/conda-bld/semver_1761903196627/work
+sentencepiece==0.2.1
+setuptools==81.0.0
+shapely==2.1.2
+shellingham @ file:///home/task_176191203629823/conda-bld/shellingham_1761912204430/work
+simpleeval==1.0.7
+six==1.17.0
+sniffio==1.3.1
+sortedcontainers==2.4.0
+soundfile==0.14.0
+soxr==1.1.0
+spandrel==0.4.2
+SQLAlchemy==2.0.49
+sse-starlette==3.4.4
+standard-aifc==3.13.0
+standard-chunk==3.13.0
+standard-sunau==3.13.0
+starlette==1.2.1
+submitit==1.5.4
+sympy==1.14.0
+threadpoolctl==3.6.0
+tokenizers==0.22.2
+tomli @ file:///home/task_176829646049141/croot/tomli_1768296482268/work
+tomlkit @ file:///home/task_176289666312502/conda-bld/tomlkit_1762896676945/work
+torch==2.11.0
+torch-audiomentations==0.12.0
+torch_pitch_shift==1.2.5
+torchaudio==2.11.0
+torchcodec==0.14.0
+torchmetrics==1.9.0
+torchsde==0.2.6
+torchvision==0.26.0
+tqdm @ file:///home/task_177139827237424/croot/tqdm_1771398701478/work
+trampoline==0.1.2
+transformers==5.8.0
+treetable==0.2.6
+triton==3.6.0
+truststore @ file:///home/task_176252074050774/conda-bld/truststore_1762520903993/work
+typer==0.20.0
+typer-slim==0.20.0
+typing==3.7.4.3
+typing-inspection @ file:///home/task_176061348700415/conda-bld/typing-inspection_1760614166875/work
+typing_extensions @ file:///croot/typing_extensions_1756280817316/work
+tzlocal==5.3.1
+urllib3 @ file:///home/task_176781010304586/croot/urllib3_1767810267320/work
+uv==0.11.12
+uvicorn==0.46.0
+watchdog==6.0.0
+webrtcvad==2.0.10
+wheel==0.46.3
+yarl==1.23.0
+zstandard @ file:///home/task_177696025748869/croot/zstandard_1776960539790/work

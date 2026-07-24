@@ -1,0 +1,95 @@
+# 路径配置(相对于 音频项目/ 目录,即 config.yaml 的上两级)
+# 注: 代码通过 __file__ 自动定位项目根,这些相对路径基于项目根解析
+paths:
+  videos_dir: "."              # 视频所在(项目根)
+  video_extensions: [".mp4", ".mkv", ".mov", ".avi"]
+  audio_extensions: [".wav", ".mp3", ".m4a", ".flac", ".aac", ".ogg"]  # --audio 输入接受的格式
+  reference_voice: "reference_voice.wav"
+  work_dir: "work"
+  output_dir: "output"
+  models_dir: "models"
+  # 模型子路径(相对 models_dir)
+  diarization_config: "models/pyannote/speaker-diarization-community-1/config.yaml"
+  whisper_model: "models/faster-whisper-large-v3"
+
+# 音频规格
+audio:
+  sample_rate: 16000
+  channels: 1
+
+# DeepFilterNet 去噪/去混响(在 Demucs 之后,进一步清洗人声)
+denoise:
+  enabled: true                # 是否启用去噪去混响
+  model: "deepfilternet3"      # DeepFilterNet 模型版本
+  device: "cuda"               # 推理设备(cuda/cpu)
+
+# Demucs 人声分离(去伴奏/BGM,提升转写&分离准确率)
+demucs:
+  enabled: true            # 是否启用(关闭则 s2/s3 用原始 audio.wav)
+  shifts: 1                # 降噪强度,1=快, 2=更准更慢
+  overlap: 0.25            # 分块重叠
+
+# ASR 配置(WSL GPU)
+asr:
+  engine: "sensevoice"          # sensevoice(推荐) / whisper(旧,fallback)
+  language: "zh"
+  device: "cuda"
+  compute_type: "float16"       # whisper only
+  # SenseVoice 本地模型路径(相对 models_dir)
+  sensevoice_local: "models/funasr/SenseVoiceSmall/iic/SenseVoiceSmall"
+  sensevoice_model: "iic/SenseVoiceSmall"  # ModelScope model id(fallback)
+
+# 说话人分离配置(WSL GPU)
+diarization:
+  device: "cuda"
+  min_speakers: null           # null=自动
+  max_speakers: null
+
+# 声纹比对配置
+matching:
+  min_similarity: 0.7          # 冒烟测试后校准
+  min_target_duration_ratio: 0.05  # 目标说话人时长占比低于此值警告(防 pyannote 误分锁定错误)
+  ref_segment_seconds: 5
+  top_n_speaker_segments: 5
+  # 合并相邻同人短句(whisper 把连续独白切碎的问题)
+  merge_adjacent: true         # 是否启用合并
+  merge_max_gap: 0.5           # 相邻两句间隔 <= 此值才合并(秒)
+  merge_max_duration: 15.0     # 合并后总时长上限(秒,防样本过长)
+
+# 输出配置(TTS 训练数据)
+output:
+  mode: "tts"              # tts=切小文件+JSONL清单(训练用); concat=拼大文件(试听用)
+  source: "vocals"         # tts模式切片源: vocals=去伴奏人声; audio=原始音轨
+  min_duration: 0.3        # 过滤短于此秒数的片段(0.3保留情绪声如嗯/啊)
+  max_duration: 30.0       # 过滤长于此秒数的片段(大段独白等)
+  trim_silence: true       # 裁掉片段首尾静音(whisper 时间戳常含大段静音)
+  nonverbal_tag: "[non-verbal]"  # 无文本(非语言情绪声)的占位标签,供后续人工标注
+
+# 人工审核(s4b 导出格式)
+review:
+  format: wav_csv    # wav_csv(拼接试听+csv清单) 或 audacity(完整音频+标签文件)
+
+# 响度匹配(阶段6, TTS 训练数据标准预处理)
+# 把所有 clip 归一化到统一响度,防止模型学到混乱的音量模式
+loudness:
+  enabled: true
+  target_lufs: -18.0       # 目标响度(语音标准;广播标准-23,流媒体-14)
+
+# 训练集导出(阶段7, 按目标 TTS 模型生成对应格式)
+export:
+  models: ["qwen", "fish"]  # 导出哪些格式: qwen=Qwen3-TTS(jsonl), fish=Fish-Speech(wav+lab)
+  fish_speaker: "SPK1"      # fish 格式的说话人目录名(单角色用 SPK1)
+  # 各模型目标采样率(从 16kHz 源重采样;模型原生规格)
+  sample_rates:
+    qwen: 24000             # Qwen3-TTS 原生 24kHz(16kHz 会被上采样,质量不如原生)
+    fish: 44100             # Fish-Speech 原生 44.1kHz
+  concat_cross_videos: false  # concat模式才用:跨视频汇总
+
+# 质量校验(阶段8, 自动检测问题样本供人工复核)
+validate:
+  enabled: true
+  silence_threshold_rms: 0.02     # 静音判定 RMS 阈值(与 trim_silence 一致)
+  text_rate_min: 2                # 最低字/秒(低于此值可能是转写错误)
+  text_rate_max: 30               # 最高字/秒(高于此值可能是转写错误)
+  clipping_threshold_db: -1.0     # 削波阈值 dB(peak 超过此值视为削波)
+  duplicate_similarity: 0.95      # 重复片段声纹相似度阈值(超过则标记)

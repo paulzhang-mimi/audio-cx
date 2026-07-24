@@ -1,0 +1,42 @@
+# 视频角色语音提取流水线 — Python 依赖
+#
+# 运行环境: WSL2 Ubuntu + conda 环境 audio_extract (Python 3.13)
+# 安装方式见 README.md 与 AGENTS.md
+#
+# 说明:
+# - torch / torchaudio 必须是 CUDA 版(本环境为 cu130),不能用 CPU 版。
+#   建议从 PyTorch 官方源装,或直接用 conda 装(见 AGENTS.md)。
+# - pyannote.audio / faster-whisper / demucs 的间接依赖会自动拉取,
+#   这里只列流水线代码直接 import 的包。
+# - 完整锁定版本(含间接依赖)见 requirements_frozen.txt。
+
+# === 核心 AI 模型库 ===
+torch>=2.8.0            # GPU 推理底座(CUDA 版,见下方注释)
+torchaudio>=2.8.0       # demucs 音频读写
+faster-whisper>=1.0.0   # 阶段2: ASR 语音转写 (large-v3)
+pyannote.audio>=4.0.0   # 阶段3: 说话人分离 (community-1)
+demucs>=4.0.0           # 阶段1.5: 人声/伴奏分离 (htdemucs)
+Resemblyzer>=0.1.4      # 阶段4: 声纹 embedding 比对
+
+# === 音频处理 ===
+soundfile>=0.12.0       # WAV 读写(绕过 torchcodec,见 AGENTS.md)
+pyloudnorm>=0.1.0       # 阶段6: 响度匹配(ITU-R BS.1770-4,参考 FishAudio)
+librosa>=0.10.0         # Resemblyzer 间接依赖,显式声明
+
+# === 工具 ===
+PyYAML>=6.0             # config.yaml 读取
+numpy>=1.24.0           # 数值计算(声纹相似度等)
+
+# === 模型下载(一次性,可选用) ===
+modelscope>=1.10.0      # 从 ModelScope 下载 pyannote/whisper 模型(国内无需翻墙)
+
+# === torch CUDA 版安装说明(重要) ===
+# torch 不能用普通 pip install 装 CPU 版。安装方法二选一:
+#
+# 方式1: conda 装完整 CUDA(推荐,本环境用的方式)
+#   conda install pytorch torchvision torchaudio pytorch-cuda=13.0 -c pytorch -c nvidia
+#
+# 方式2: pip 从 PyTorch 官方源装
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu130
+#
+# 验证: python -c "import torch; print(torch.cuda.is_available())"  应输出 True
