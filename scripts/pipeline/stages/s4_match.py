@@ -229,28 +229,39 @@ def embed_wav_file(wav_path: Path, segment_seconds: float) -> np.ndarray:
 
 
 def select_target_sentences(transcript, diarization, target_speaker,
-                            min_overlap_ratio=0.5, min_sentence_duration=0.3):
+                            min_overlap_ratio=0.5, min_segment_duration=0.3):
+    """选目标说话人的片段。
+
+    边界取自 diarization 中该说话人的 segment(pyannote 细粒度, 不混入它人),
+    而非 transcript 句子边界——后者在 SenseVoice 下是 120s 粗块, 会把同块里
+    其他说话人整段带入(曾导致 review.wav 含非目标人声)。
+
+    text 仅作参考: 从 transcript 里取与该 segment 重叠最大的句子的文本
+    (不会污染音频边界; 转写文本本身是块级的, 可能不全/跨段, 供人工审核修正)。
+    """
     from utils import overlap_seconds
+
     target_segs = [d for d in diarization if d["speaker"] == target_speaker]
+    target_segs.sort(key=lambda d: d["start"])
     result = []
-    for sent in transcript:
-        sent_dur = sent["end"] - sent["start"]
-        if sent_dur < min_sentence_duration:
+    for d in target_segs:
+        dur = d["end"] - d["start"]
+        if dur < min_segment_duration:
             continue
-        target_overlap = sum(
-            overlap_seconds(sent["start"], sent["end"], d["start"], d["end"])
-            for d in target_segs)
-        all_overlap = sum(
-            overlap_seconds(sent["start"], sent["end"], d["start"], d["end"])
-            for d in diarization)
-        if all_overlap <= 0:
-            continue
-        if target_overlap / all_overlap >= min_overlap_ratio:
-            result.append({
-                "start": sent["start"], "end": sent["end"],
-                "text": sent["text"],
-                "overlap_ratio": round(target_overlap / all_overlap, 2),
-            })
+        # 从 transcript 找重叠最大的句子取文本(仅参考)
+        best_text = ""
+        best_ov = 0.0
+        for sent in transcript:
+            ov = overlap_seconds(d["start"], d["end"], sent["start"], sent["end"])
+            if ov > best_ov:
+                best_ov = ov
+                best_text = sent.get("text", "")
+        result.append({
+            "start": round(d["start"], 3),
+            "end": round(d["end"], 3),
+            "text": best_text,
+            "overlap_ratio": 1.0,  # 边界即目标说话人, 占比恒 1.0
+        })
     return result
 
 
