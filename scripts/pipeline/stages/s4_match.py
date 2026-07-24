@@ -184,9 +184,10 @@ class S4Match(Stage):
         segs.sort(key=lambda s: s["end"] - s["start"], reverse=True)
         segs = segs[:top_n]
 
-        tmp_dir = Path(tempfile.mkdtemp(prefix="spk_"))
         embeds = []
-        try:
+        # TemporaryDirectory 自动清理(含异常路径), 替代 mkdtemp + 手动 finally
+        with tempfile.TemporaryDirectory(prefix="spk_") as _tmp:
+            tmp_dir = Path(_tmp)
             for idx, s in enumerate(segs):
                 tmp_wav = tmp_dir / f"seg_{idx}.wav"
                 subprocess.run(
@@ -201,10 +202,6 @@ class S4Match(Stage):
                 if len(wav) < int(seg_sec * 16000 * 0.5):
                     continue
                 embeds.append(encoder.embed_utterance(wav))
-        finally:
-            for f in tmp_dir.glob("*"):
-                f.unlink()
-            tmp_dir.rmdir()
 
         if not embeds:
             # 不回退到整段音频: 混合人声嵌入会污染相似度比对,导致误锁定说话人。

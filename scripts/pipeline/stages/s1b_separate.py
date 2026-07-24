@@ -60,7 +60,8 @@ class S1bSeparate(Stage):
             sources = apply_model(model, wav, shifts=shifts, split=True,
                                   overlap=overlap, progress=True)
         del wav
-        torch.cuda.empty_cache()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
         vocals = sources[0, 3].cpu()
         del sources

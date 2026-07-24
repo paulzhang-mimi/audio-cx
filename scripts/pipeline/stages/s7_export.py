@@ -44,16 +44,15 @@ class S7Export(Stage):
                 print(f"[s7] 未知模型格式: {model_name},跳过")
                 continue
 
-            # 使用 config 中的 sample_rate 覆盖默认值
+            # 使用 config 中的 sample_rate 覆盖默认值(作参数传入, 不再改导出器单例属性)
             target_sr = sample_rates.get(model_name, exporter.target_sr)
-            exporter.target_sr = target_sr
 
             out_dir = datasets_dir / model_name
             if out_dir.exists() and not (ctx.force_stage is not None and ctx.force_stage <= 7):
                 # 已有产物,继续
                 pass
 
-            kwargs = {}
+            kwargs = {"target_sr": target_sr}
             if model_name == "fish":
                 kwargs["speaker"] = ctx.config.get("export", {}).get("fish_speaker", "SPK1")
 

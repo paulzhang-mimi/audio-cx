@@ -15,7 +15,9 @@ class FishExporter(BaseExporter):
     label = "Fish-Speech"
 
     def export(self, clips_dir: Path, manifest: Path, out_dir: Path,
-               speaker: str = "SPK1", **kwargs) -> ExportResult:
+               speaker: str = "SPK1", target_sr: int | None = None, **kwargs) -> ExportResult:
+        # target_sr 由 s7 按配置传入; 不再改 self.target_sr(避免污染导出器单例)
+        sr = target_sr if target_sr is not None else self.target_sr
         spk_dir = out_dir / speaker
         spk_dir.mkdir(parents=True, exist_ok=True)
 
@@ -41,7 +43,7 @@ class FishExporter(BaseExporter):
             text = item.get("text", "")
             # 保留原 clip 名作主键, 不再按下标重编号(消除下标错位隐患)
             stem = clip.stem
-            _resample_copy(clip, spk_dir / f"{stem}.wav", self.target_sr)
+            _resample_copy(clip, spk_dir / f"{stem}.wav", sr)
             with open(spk_dir / f"{stem}.lab", "w", encoding="utf-8") as f:
                 f.write(text)
             count += 1
@@ -50,7 +52,7 @@ class FishExporter(BaseExporter):
             print(f"[fish] 共 {missing} 个 clip 因 manifest 缺失被跳过")
         return ExportResult(
             model=self.model_name, count=count,
-            sample_rate=self.target_sr, output_dir=out_dir,
+            sample_rate=sr, output_dir=out_dir,
         )
 
 

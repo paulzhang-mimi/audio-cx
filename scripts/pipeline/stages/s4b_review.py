@@ -76,9 +76,10 @@ class S4bReview(Stage):
                 writer.writerow([idx, seg["start"], seg["end"], dur, text, "true"])
 
         # 2. 生成 review.wav 拼接试听
-        tmp_dir = Path(tempfile.mkdtemp(prefix="review_"))
         seg_files = []
-        try:
+        # TemporaryDirectory 自动清理(含异常路径), 替代 mkdtemp + 手动 finally
+        with tempfile.TemporaryDirectory(prefix="review_") as _tmp:
+            tmp_dir = Path(_tmp)
             for idx, seg in enumerate(segments):
                 seg_wav = tmp_dir / f"seg_{idx:04d}.wav"
                 r = subprocess.run(
@@ -112,10 +113,6 @@ class S4bReview(Stage):
                      "-i", str(list_file), "-c:a", "pcm_s16le", str(review_wav)],
                     capture_output=True, text=True, encoding="utf-8", errors="replace",
                 )
-        finally:
-            for f in tmp_dir.glob("*"):
-                f.unlink()
-            tmp_dir.rmdir()
 
         total_dur = sum(s["end"] - s["start"] for s in segments)
         return {"segments": len(segments), "speech_seconds": round(total_dur, 1), "marker": "review.csv"}

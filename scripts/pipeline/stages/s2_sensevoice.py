@@ -125,7 +125,9 @@ class S2SenseVoice(Stage):
             chunk_dur = chunk_end - chunk_start
             print(f"[s2]   chunk {i+1}/{n_chunks} ({chunk_start:.0f}s-{chunk_end:.0f}s) ...", end=" ", flush=True)
 
-            chunk_wav = Path(tempfile.mktemp(suffix=".wav"))
+            # tempfile.mktemp 已废弃(有竞态), 改 NamedTemporaryFile(delete=False) + finally 清理
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as _tf:
+                chunk_wav = Path(_tf.name)
             r = subprocess.run(
                 ["ffmpeg", "-y", "-ss", str(chunk_start), "-t", str(chunk_dur),
                  "-i", str(audio_wav),

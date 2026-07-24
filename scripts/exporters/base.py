@@ -41,6 +41,7 @@ class BaseExporter(ABC):
         clips_dir: Path,
         manifest: Path,
         out_dir: Path,
+        target_sr: int | None = None,
         **kwargs,
     ) -> ExportResult:
         """导出训练集。
@@ -49,6 +50,7 @@ class BaseExporter(ABC):
             clips_dir: s5 切好、s6 响度匹配过的 clips/ 目录 (16kHz)
             manifest: s5 生成的 manifest.jsonl
             out_dir: 输出目录 (如 datasets/qwen/)
+            target_sr: 目标采样率(由 s7 按配置传入); None 时用子类类属性 target_sr
             **kwargs: 额外参数 (如 speaker 名)
 
         Returns:
