@@ -38,6 +38,8 @@ app = typer.Typer(
     name="audio-cx",
     help="视频角色语音提取 → TTS 训练数据",
     no_args_is_help=True,
+    # 让 -h 和 --help 都能用(很多人习惯 -h)
+    context_settings={"help_option_names": ["-h", "--help"]},
 )
 
 
@@ -227,7 +229,7 @@ def separate(
 def transcribe(
     name: str = typer.Argument(..., help="视频名(stem)或 work 目录名"),
 ):
-    """Whisper 转写 (s2)"""
+    """转写+情感检测 (s2, 默认 SenseVoice, config asr.engine 可切 whisper)"""
     config = _get_config()
     root = _get_root()
     engine = _make_engine(config, root)
