@@ -19,8 +19,8 @@ audio:
 
 # DeepFilterNet 去噪/去混响(在 Demucs 之后,进一步清洗人声)
 denoise:
-  enabled: false               # [临时] df 0.5.6 与 torchaudio 2.11 不兼容(ta.info/backend 已删), 待 s1c 修复后改回 true
-  model: "deepfilternet3"      # DeepFilterNet 模型版本
+  enabled: true                # 已修复 df 兼容(s1c 注入 torchaudio.backend shim + 本地模型 + 分块 enhance 防 OOM)
+  model: "deepfilternet3"      # DeepFilterNet 模型版本(本地解压于 models/DeepFilterNet3_extracted/DeepFilterNet3/)
   device: "cuda"               # 推理设备(cuda/cpu)
 
 # Demucs 人声分离(去伴奏/BGM,提升转写&分离准确率)
