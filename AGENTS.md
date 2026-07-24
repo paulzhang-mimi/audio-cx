@@ -1,6 +1,6 @@
 # Agent 环境说明 — 音频角色提取流水线
 
-本目录(`音频项目/`,可通过英文 junction `audio_project/` 访问)是一个**视频角色语音提取流水线**,目标是从影视视频中提取特定角色的语音,产出 **TTS 训练数据**(分段 wav + JSONL 清单)。
+本目录(`/data/github/audio-cx`,WSL Ubuntu)是一个**视频角色语音提取流水线**,目标是从影视视频中提取特定角色的语音,产出 **TTS 训练数据**(分段 wav + JSONL 清单)。
 
 ## 项目目标
 
@@ -10,30 +10,27 @@
 
 ### 运行在 WSL2 而非 Windows
 
-所有 Python 脚本在 **WSL2 Ubuntu 的 conda 环境 `audio_extract`** 中运行,**不在 Windows 的 .venv 里**。原因:Windows 下 torch CUDA 下载受阻、torchcodec DLL 装不上;WSL2 有现成的 torch 2.11+cu130 且 GPU 直通正常。
+所有 Python 脚本在 **WSL2 Ubuntu 的 conda 环境 `audio_extract`** 中运行,**不在 Windows 的 .venv 里**。原因:Windows 下 torch CUDA 下载受阻、torchcodec DLL 装不上;WSL2 有现成的 torch/torchaudio 2.11+cu130 且 GPU 直通正常。
 
-**调用方式(从 Windows CMD):**
-```cmd
-wsl -d Ubuntu /root/miniconda3/envs/audio_extract/bin/python /mnt/c/Users/12459/ZCodeProject/audio_project/scripts/<脚本>.py [--参数]
+**调用方式(WSL 内):**
+```bash
+cd /data/github/audio-cx
+/root/miniconda3/envs/audio_extract/bin/python scripts/cli.py process -v 01
 ```
-
 - Python 解释器:`/root/miniconda3/envs/audio_extract/bin/python`(Python 3.13)
-- conda 环境 `audio_extract` 是从 base 克隆的(复用 torch CUDA)
-- WSL 通过 `/mnt/c/Users/12459/ZCodeProject/` 访问 Windows 文件
-- `audio_project` 是指向 `音频项目` 的 NTFS junction(英文路径,规避中文传参问题)
+- conda 环境 `audio_extract`(torch/torchaudio 2.11 cu130,RTX 4070 12GB)
+- 从 Windows 侧可通过 `wsl -d Ubuntu -- bash -lc 'cd /data/github/audio-cx && ...'` 调用
 
 ### 中文路径的坑(必读)
 
-**CMD → WSL 传中文路径参数会编码错乱(CMD 是 GBK,WSL 期望 UTF-8)。** 实测:命令行里传 `音频项目` 这类中文,Python 收到的是乱码字节,`os.path.exists` 返回 False。
-
-**规则:** 所有中文路径**必须在 Python 脚本内部用变量/`__file__` 拼接**,绝不能通过 `wsl bash -c "中文"` 或命令行参数传递。脚本已用 `__file__` 自动定位 config,无需传路径参数。
+**命令行传中文路径会编码错乱。** 所有中文路径**必须在 Python 脚本内部用变量/`__file__` 拼接**,绝不能通过 `wsl bash -c "中文"` 或命令行参数传递。脚本已用 `__file__` 自动定位 config,无需传路径参数。
 
 ## 流水线架构(11 阶段)
 
 ```
-s1 抽音轨(ffmpeg) → s1b 去伴奏(Demucs,GPU) → s1c 去噪(DeepFilterNet,GPU)
-→ s2 转写+情感检测(SenseVoiceSmall,GPU) → s3 说话人分离(pyannote community-1,GPU)
-→ s4 声纹比对锁定目标(Resemblyzer) → s4b 导出审核文件
+s1 抽音轨(ffmpeg) → s1b 去伴奏(Demucs,GPU) → s1c 去噪(DeepFilterNet3,GPU)
+→ s2 转写+情感检测(SenseVoiceSmall,GPU,120s块级仅参考) → s3 说话人分离(pyannote community-1,GPU)
+→ s4 声纹比对锁定目标(Resemblyzer) + diarization边界选段 + merge + 逐段短段转写 → s4b 导出审核文件
 → [人工审核] → s5 切片输出 → s6 响度匹配 → s7 导出训练集 → s8 质量校验
 ```
 
@@ -44,7 +41,7 @@ s1 抽音轨(ffmpeg) → s1b 去伴奏(Demucs,GPU) → s1c 去噪(DeepFilterNet,
 | s1c | pipeline/stages/s1c_denoise.py | vocals.wav | vocals.wav(原地覆盖)+denoise_done.flag | DeepFilterNet 去噪去混响,config 开关 |
 | s2 | pipeline/stages/s2_sensevoice.py | vocals.wav(优先) | transcript.json | SenseVoiceSmall,带情感+音频事件检测 |
 | s3 | pipeline/stages/s3_diarize.py | vocals.wav(优先) | diarization.json | pyannote community-1,用 .speaker_diarization 取结果 |
-| s4 | pipeline/stages/s4_match.py | diarization.json + transcript.json + reference_voice.wav | target_segments.json | Resemblyzer 锁定说话人 + **以句子为单位筛选**(见决策8) |
+| s4 | pipeline/stages/s4_match.py | diarization.json + reference_voice.wav + vocals.wav | target_segments.json | Resemblyzer 锁定说话人 + **diarization 边界选段 + merge + 逐段短段转写**(见决策 5.6) |
 | s4b | pipeline/stages/s4b_review.py | target_segments.json + **vocals.wav** | review.wav+review.csv **或** review_full.wav+review_audacity.txt | 审核导出,`--format wav_csv/audacity`,**之后是人工卡点** |
 | — | (人工) | review.csv | review.done 标记 | 听review.wav,编辑keep/text |
 | s5 | pipeline/stages/s5_slice.py | review.csv(优先)或 target_segments.json + vocals.wav | output/\<video\>/clips/ + manifest.jsonl | 读review.csv时按keep过滤,manifest 含 emotion/events 字段 |
@@ -110,16 +107,27 @@ TTS 训练需要非语言情绪声(嗯/啊/笑/叹气等)。s5 不过滤无文�
 - s5 读审核文件的优先级: review.csv > review_audacity.txt > target_segments.json
 - Audacity 标签解析:每行 `start\tend\ttext`,删除段=删行,所有保留行都切(无 keep 字段)
 
-### 5.6 以 whisper 句子为单位(s4 核心逻辑,重要)
-**不要用 pyannote 段 + attach_transcript 对齐**——pyannote 按声纹细切(0-6秒碎片),与 whisper 语义断句粒度不同,用"重叠最大"挂文本会导致 37% 段对应错误(短段乱配、文本重复)。
-**正确做法**(`select_target_sentences`):以 whisper 句子为单位,判断每句与目标说话人的重叠占比,≥50% 即为该角色所说。这样每段=一句完整 whisper 句子,文本与时间戳天然对应(均来自 whisper),无对齐错误。
-- target_segments 的 segments 每项带 `overlap_ratio`(该句与目标说话人重叠占比,可据此调严格度)
-- 副作用:whisper 把停顿的句子切成多句(如"我刚刚这照片拍得"/"真好"成两句),这是正确行为——每段文本精确对应音频
-- **合并相邻同人短句**(`merge_adjacent_segments`):whisper 会把连续独白按语义切成多句(gap=0,同人),导致训练样本偏碎。s4 合并 gap≤0.5s 且同人、合并后≤15s 的相邻句。config `matching.merge_adjacent/max_gap/max_duration` 可调。
-  - **合并时检查说话人一致性**(传 diarization):用 dominant_speaker 判断相邻两句的主导说话人是否相同,不同则不合并(防止把两人对话误合并)。
-  - **过滤极短句**(`min_sentence_duration=0.3s`):whisper 在句末静音处会产生 0.04s 的重复幻觉段(如"完全可以拿去做饭碗了"重复3次),这些段无实际音频内容,必须在合并前剔除。
-  - **whisper 漏转写限制**:whisper 有时把十几秒的长段只转写成几个字(如14.5秒只有"这一天是我的"),这是模型限制,无法程序化修复,需人工审核时改正文本。
-- **静音裁剪**(s5 `_trim_silence`):whisper 时间戳常包含大段静音(实测 01 有 5/111 段含 >50% 静音,最严重一段 14.5s 中 92% 是静音)。s5 切片后用 Python(soundfile+numpy)按 0.02s 窗口算 RMS,裁掉首尾 RMS<0.02 的静音,保留 0.1s 缓冲。阈值 0.02 是关键——demucs 去伴奏后残余噪声约 0.005-0.015,必须高于它才能区分静音和人声(>0.05)。config `output.trim_silence` 可关。
+### 5.6 s4 选段 + 短段逐段转写(s4 核心逻辑,重要)
+s4 用 **pyannote 的 diarization segment 边界**选目标说话人片段(不用 whisper/SenseVoice 句子边界),并在 merge 后**对每段单独 SenseVoice 转写**回填文本。这是 v0.1.0 经过多轮调试后的最终方案,改动前务必理解演进过程(详见 `docs/TUNING_NOTES.md` 第 1、3 节):
+
+**演进(踩过的坑,别走回头路):**
+1. ❌ **初版**:用 s2 的 transcript(SenseVoice 120s 块级)句子边界选段 → 块级时间戳导致整块入选,混入同块里其他说话人(实测某段 SPEAKER_02 仅占 62%,其余是 SPEAKER_10/18)。
+2. ❌ **改进1**:改用 diarization segment 边界(音频纯净 99.9%),但文本仍从 transcript 拿 → ①文本和音频对不上(块级)②同块多段拿同句 → 54% 段重复。
+3. ✅ **当前**:diarization segment 边界 + merge 合并碎片 + **merge 后对每段切短音频单独 SenseVoice 转写**(不用 transcript)。重复 54%→8%,文本准确对应每段音频。
+
+**当前 s4 流程**(`s4_match.py`):
+1. Resemblyzer 锁定目标说话人(`min_similarity=0.7`)
+2. `select_target_sentences`:取目标说话人的 diarization segment 作边界(`min_segment_duration=0.3s` 过滤极短碎片),文本留空
+3. `merge_adjacent_segments`:合并相邻同人短句(`merge_max_gap=1.5s`,**调过,见下**;`merge_max_duration=15s`),用 dominant_speaker 检查同人
+4. `_transcribe_segments`:对每个 merge 后的段切短音频(vocals.wav),用 SenseVoice(复用 s2 单例,带 `hotword_zh` 热词)单独转写回填 text
+
+**关键参数(调过):**
+- `matching.merge_max_gap`:当前 **1.5**(默认曾是 0.5)。pyannote 把连续语音切碎(实测 SPEAKER_02 的 4.6min 切成 189 段),0.5 太严不合并 → review.wav 听起来句子截断。实验:0.5→136段/280s, 1.5→72段/336s(完整自然句), 2.0→跨句。详见 TUNING_NOTES 1.1。
+- `matching.min_segment_duration`:`0.3s`,过滤 pyannote 的极短碎片(0.04s 重复幻觉段等)。
+
+**为什么不用 whisper 句子边界**:whisper/SenseVoice 在长音频(120s 块)上时间戳不准,与 pyannote 细切粒度不同,用"重叠最大"挂文本会错配。diarization 边界天然不含他人(同说话人),更干净。
+
+**静音裁剪**(s5 `_trim_silence`):切片后用 Python(soundfile+numpy)按 0.02s 窗口算 RMS,裁掉首尾静音,保留 0.1s 缓冲。阈值 0.02 关键——demucs 去伴奏后残余噪声约 0.005-0.015,必须高于它才能区分静音和人声。config `output.trim_silence` 可关。
 
 ### 5.7 审核格式选择(s4b/s5)
 config `review.format` 或 s4b `--format`:
@@ -148,13 +156,16 @@ models/
 ├── funasr/hub/models/iic/SenseVoiceSmall/  # SenseVoiceSmall (ASR+情感, ~897MB)
 │   ├── model.pt, config.yaml, configuration.json
 │   ├── am.mvn, tokens.json, chn_jpn_yue_eng_ko_spectok.bpe.model
-├── faster-whisper-large-v3/                # whisper large-v3 (旧,fallback, 2.87GB)
+├── faster-whisper-large-v3/                # whisper large-v3 (可选,对比用, 2.87GB)
 │   └── model.bin
-└── pyannote/speaker-diarization-community-1/
-    ├── config.yaml
-    ├── segmentation/pytorch_model.bin
-    ├── embedding/pytorch_model.bin
-    └── plda/{plda.npz, xvec_transform.npz}
+├── pyannote/speaker-diarization-community-1/
+│   ├── config.yaml
+│   ├── segmentation/pytorch_model.bin
+│   ├── embedding/pytorch_model.bin
+│   └── plda/{plda.npz, xvec_transform.npz}
+└── DeepFilterNet3_extracted/DeepFilterNet3/  # DeepFilterNet3 去噪模型(用户手动放 zip 后解压)
+    ├── config.ini
+    └── checkpoints/model_120.ckpt.best
 ```
 
 ## 输出结构(TTS 训练数据)
@@ -203,24 +214,35 @@ scripts/
 ├── cli.py                    Typer CLI, 子命令路由
 ├── pipeline.py               旧接口, 委托给新架构(向后兼容)
 ├── pipeline/
-│   ├── engine.py             PipelineEngine: 阶段调度, 断点续传, 审核卡点
-│   ├── stage.py              Stage 基类: is_done()/run()/stage_number
-│   └── stages/               每个阶段一个文件, 继承 Stage
-└── exporters/
-    ├── base.py               BaseExporter + discover_exporters() 自动发现
-    ├── qwen.py / fish.py     各模型导出器(新增模型只需新建文件)
+│   ├── engine.py             PipelineEngine + build_default_engine 工厂(装配 11 阶段)
+│   ├── stage.py              Stage 基类: is_done/run/skip_if 钩子 + order 排序属性
+│   ├── config_schema.py      config dataclass 校验(属性+字典双访问)
+│   ├── logging_setup.py      统一 logging(console INFO + pipeline.log DEBUG)
+│   └── stages/               每个阶段一个文件, 继承 Stage(s1~s8)
+├── exporters/
+│   ├── base.py               BaseExporter(resample_copy)+ discover_exporters() 自动发现
+│   ├── qwen.py / fish.py     各模型导出器(新增模型只需新建文件)
+├── utils.py                  公共工具(load_config/get_processing_audio/run_ffmpeg 等)
+└── config.yaml               配置
 ```
 
-## 配置(config.yaml)
+- **Stage 钩子**:`skip_if(ctx)->bool`(按 config 跳过,如 demucs.enabled=false)、`order: float`(显式排序,替代魔法表)
+- **build_default_engine**:cli.py 和 pipeline.py 共用的引擎工厂,消除重复装配
+
+## 配置(config.yaml + config_schema.py)
+
+config 经 `pipeline/config_schema.py` 的 dataclass 做启动校验:缺键补默认+warning,类型错启动即报清晰错误。返回的 config 对象**同时支持属性访问**(`config.matching.merge_max_gap`)**和字典访问**(`config["matching"]["merge_max_gap"]`),旧代码无需改。调参经验详见 `docs/TUNING_NOTES.md`。
 
 关键开关:
 - `asr.engine`:`sensevoice`(默认)/`whisper`(旧,fallback)
+- `asr.hotword_zh`:中文热词(标准文本作上下文提示,提准),s4 短段转写用
 - `demucs.enabled`:是否启用去伴奏(默认 true)
-- `denoise.enabled`:是否启用去噪去混响(默认 true,需 deepfilternet)
+- `denoise.enabled`:是否启用去噪去混响(默认 true,DeepFilterNet3 已修兼容)
 - `output.mode`:`tts`(切片+清单,训练用)或 `concat`(拼大文件,试听用)
 - `output.source`:`vocals`(从去伴奏人声切)或 `audio`(从原始音轨切)
 - `output.min_duration`/`max_duration`:片段时长过滤(0.3s ~ 30s)
 - `matching.min_similarity`:声纹比对阈值(默认 0.7,按实际分布校准)
+- `matching.merge_max_gap`:合并同人短句的最大间隔(**当前 1.5**,默认 0.5 太严致截断,见 5.6/TUNING_NOTES 1.1)
 - `loudness.enabled`/`target_lufs`:响度匹配开关与目标(默认 -18 LUFS 语音标准)
 - `validate.enabled`:是否启用 s8 质量校验(默认 true)
 - `export.models`:要导出的模型格式列表(插件式,自动发现 exporters/)
@@ -232,19 +254,20 @@ scripts/
 - **断点续传**:每阶段产物落盘即视为完成,重跑自动跳过(`--force-stage N` 可强制从某阶段重跑)。
 - **PipelineEngine 统一调度**:所有阶段通过 Stage 基类接入,按 stage_number 排序执行。
 
-### 新增: SenseVoice 集成要点
+### SenseVoice 集成要点
 
-- **模型路径**: `models/funasr/hub/models/iic/SenseVoiceSmall/`, 由 `MODELSCOPE_CACHE` 环境变量控制。
-- **长音频分块**: 120s/块, 避免 GPU OOM。每块用 ffmpeg 切出临时 wav(`-ss` 放 `-i` 前快速 seek, `-t` 指定时长)。
-- **标点切句**: SenseVoice 输出整段文本, 按中文标点(`。！？；`)切分为句子级, 按字符位置比例估算时间戳。
+- **模型路径**: `models/funasr/hub/models/iic/SenseVoiceSmall/`。s2 `get_model` 优先传本地目录路径给 `AutoModel(model=本地路径)`(不传 ModelScope id,否则 funasr 会回 ModelScope 重下 model.pt 超时卡死)。
+- **长音频退化(重要坑)**:SenseVoice 是短语音模型,s2 把整段 vocals.wav 按 120s 硬切喂它会**退化**(注意力衰减、漏识、后段乱码)。实测:120s 块产 38 字(乱),30s 块产 97 字(通顺)。**所以 s2 的 transcript 只供 s4 锁定参考,真正的转写在 s4 短段逐段做**(见 5.6)。详见 TUNING_NOTES 2.2。
+- **标点切句(s2 diarize 模式)**:SenseVoice 输出整段文本,按中文标点切句,按字符位置比例估算时间戳(块级,不准——这是 s4 不用它赋文本的原因)。
 - **情感/事件标签**: 解析 `<|EMO_*|>` 和 `<|event|>` token, 存入 transcript.json。
-- **引擎切换**: `asr.engine: "whisper"` 回退到旧 faster-whisper(需保留模型文件)。
+- **热词**:`asr.hotword_zh` 一段标准中文作上下文提示,s4 短段转写时传入提准。
+- **引擎切换**: `asr.engine: "whisper"` 回退到旧 faster-whisper(需保留模型文件)。但短段下 SenseVoice ≈ whisper 且无幻觉,默认 SenseVoice(对比结论见 TUNING_NOTES 2.5)。
+- **DeepFilterNet(s1c)兼容**:df 0.5.6 与 torchaudio 2.11 不兼容(后者删了 `torchaudio.backend`),s1c 已注入 shim + 本地模型 + 分块 enhance 解决。详见 TUNING_NOTES 2.1。
 
 ## 待办/已知限制
 
-- 02/04 仍用旧流程跑的(未经 demucs/s1c),如需与 01 一致需 `--force-stage 2` 重跑。
-- 05 尚未处理。
 - SenseVoice 情感检测精度有限(大部分标为 unknown),可考虑后续用更大模型或人工修正。
-- 情绪声/非语言声此前标为 `[non-verbal]`,SenseVoice 的 audio_events 字段可自动标注 laughter/breath 等,但精度待验证。
-- DeepFilterNet 需 `pip install deepfilternet`,默认启用(config 可关)。
-- 单条视频全流程约 12 分钟(GPU),后台任务有 10 分钟限制,大批量需分批或用 nohup。
+- 情绪声/非语言声标为 `[non-verbal]`,SenseVoice 的 audio_events 字段可自动标注 laughter/breath 等,但精度待验证。
+- s2 的 120s 长音频转写退化问题:当前靠 s4 短段转写绕过(s2 transcript 仅参考)。若要 s2 本身产出准确文本,需改短段(参考已回退的 slice 架构,代码在 `feat/silence-slice-refactor` 分支)。
+- 单条视频全流程约 12-15 分钟(GPU),后台任务有 10 分钟限制,大批量需分批或用 nohup。
+- 详细调参/踩坑记录见 `docs/TUNING_NOTES.md`。
