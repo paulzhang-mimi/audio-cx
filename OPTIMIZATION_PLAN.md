@@ -48,13 +48,13 @@ $PY scripts/cli.py match 01
 | 阶段 1:数据质量 bug(4个) | ✅ 完成+**真实音频验证通过** | `50f13d3` 已提交 |
 | 阶段 2:manifest/clip 对齐 | ✅ 完成+**真实音频验证通过** | `8f4ef2e` 已提交 |
 | *(附带) s2 本地模型修复* | ✅ 完成+验证(原代码回 ModelScope 重下卡死) | `28406a8` 已提交 |
-| 阶段 3:剩余技术 bug | ✅ 3b-3e 完成+验证;**3a(s1c)顺延**(df 环境,见 §6) | `c0d66a6` |
+| 阶段 3:剩余技术 bug | ✅ **全部完成**(3b-3e `c0d66a6`;3a s1c `602ec84`) | `c0d66a6` `602ec84` |
 | 阶段 4:logging | ✅ 完成+验证(pipeline.log + 异常保留 traceback) | `59ad6cf` |
 | 阶段 5:合并 cli/pipeline | ✅ 完成+验证(build_default_engine 工厂,净 -31 行) | `32b82f5` |
 | 阶段 6:config schema | ✅ 6a/6b 完成+验证;6c 属性化标记可选(dual-access 使字典访问仍可用) | `c33a1e1` |
 | 阶段 7:公共工具 + Stage 钩子 | ✅ 完成+验证(skip_if/order/resample_copy/get_processing_audio/run_ffmpeg) | `0f2047f` |
 
-**🎉 全部 7 阶段完成。唯一遗留:§6 的 3a(s1c 去噪)——df 0.5.6 与 torchaudio 2.11 不兼容 + enhance OOM,需单独修(详见 §6 3a 的完整清单)。**
+**🎉 全部 7 阶段完成,含 s1c 去噪(§6 3a)。无遗留。**
 
 ### 验证记录(2026-07-24, video 01, 真实音频)
 - **s4 bug 1b/1c**:冷启动→`提取参考声纹`+生成 .npy/.meta.json;二次→`缓存有效`;touch reference_voice.wav→`参考音频已变更,重新提取`。SPEAKER_01 无有效片段正确`跳过`(不用混合音频回退)。锁定 SPEAKER_02 sim=0.8814 三次一致。✓
@@ -216,7 +216,7 @@ $PY scripts/cli.py validate 01
 
 ### 改动点
 
-**(3a) `scripts/pipeline/stages/s1c_denoise.py:49-56`** 配置项真正生效 ⚠️ **顺延:df 环境未就绪(见下方发现),本项暂搁置**
+**(3a) `scripts/pipeline/stages/s1c_denoise.py:49-56`** 配置项真正生效 ✅ **已完成(commit `602ec84`,见下方修复记录)**
 
 > **⚠️ 2026-07-24 环境调查发现(会话实测,s1c 当前 `denoise.enabled=false` 跳过):**
 > - **df 库与 torchaudio 不兼容**:`deepfilterlib` 0.5.6(当前最新)的 `df/io.py:9` 写死 `from torchaudio.backend.common import AudioMetaData`,并用 `ta.info()`。但环境装的是 **torchaudio 2.11.0**,**已彻底删除 `torchaudio.backend` 模块和 `ta.info()`**。导致 `import df` 直接 `ModuleNotFoundError: No module named 'torchaudio.backend'`。
