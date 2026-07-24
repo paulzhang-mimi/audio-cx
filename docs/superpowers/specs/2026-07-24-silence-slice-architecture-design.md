@@ -63,10 +63,10 @@
 ### s2 — 逐段转录(大改)
 - **输入**: `utterances/*.wav`(每个 <30s)
 - **模型**: SenseVoiceSmall(不变)
-- **逻辑**: 遍历 utterances,对每个单独 `model.generate(input=wav, language=zh, use_itn=True, hotword=PROMPT["zh"])`。hotword=一段标准中文作上下文提示(参考 audio-preprocess `PROMPT["zh"]`)
+- **逻辑**: **批量转录**(funasr generate 支持一次传多个文件)。对 utterances 分批 `model.generate(input=[wav列表], batch_size_s=300, language=zh, use_itn=True, hotword=PROMPT["zh"])`。hotword=一段标准中文作上下文提示(参考 audio-preprocess `PROMPT["zh"]`)。`batch_size_s=300` 控制每批总音频秒数,自动凑批。
 - **产物**: `work/<v>/transcript.json`:`[{name, start, end, text, emotion, audio_events, language}, ...]`。每条对应一个 utterance,name=utterance 文件名,start/end 取自 `utterances.json`(准)
 - **断点续传**: transcript.json 存在即跳过
-- **性能**: 单段推理快;48min 音频约 100-300 段,可接受
+- **批量 vs 逐段**: 用批量——48min 音频约 100-300 段,逐段逐个 generate 往返开销大;批量一次喂多文件由 funasr 内部并行,快很多。注意 generate 批量返回的顺序与输入一致(按 name 对齐)。
 
 ### s4 — CAM++ 切片级筛选(大改)
 - **输入**: `utterances/*.wav` + `reference_voice.wav`
