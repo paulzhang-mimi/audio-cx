@@ -120,6 +120,7 @@ class OutputConfig(_DictDataclass):
 
 @dataclass
 class ReviewConfig(_DictDataclass):
+    required: bool = True
     format: str = "wav_csv"
 
 

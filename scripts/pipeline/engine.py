@@ -56,6 +56,9 @@ class PipelineEngine:
         """检查人工审核卡点(s5 需要审核通过后才运行)。s6/s7/s8 不检查。"""
         if stage.name != "s5":  # 只有 s5 需要审核通过
             return None
+        # review.required=false 时跳过人工审核, 直接跑通全流程(s5 用原始 target_segments 全切)
+        if not self.config.get("review", {}).get("required", True):
+            return None
         # 检查是否有审核文件但没有 review.done
         review_done = ctx.vdir / "review.done"
         review_csv = ctx.vdir / "review.csv"

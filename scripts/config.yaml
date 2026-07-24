@@ -68,6 +68,7 @@ output:
 
 # 人工审核(s4b 导出格式)
 review:
+  required: true     # 是否需要人工审核: true=s5 前阻塞等 review.done(现状); false=跳过审核直通全流程
   format: wav_csv    # wav_csv(拼接试听+csv清单) 或 audacity(完整音频+标签文件)
 
 # 响度匹配(阶段6, TTS 训练数据标准预处理)
