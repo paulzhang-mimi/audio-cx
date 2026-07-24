@@ -19,12 +19,18 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 
 
-def load_config(config_path: str | Path | None = None) -> dict:
-    """加载 config.yaml。默认用与本文件同目录的 config.yaml。"""
+def load_config(config_path: str | Path | None = None):
+    """加载 config.yaml 并做 schema 校验(返回 AppConfig dataclass)。
+
+    返回对象同时支持属性访问(config.paths.work_dir)和字典访问(config["paths"]["work_dir"]),
+    故旧代码无需改动即可继续工作。缺键补默认+warning, 类型错启动即报清晰错误。
+    """
+    from pipeline.config_schema import validate_config
     if config_path is None:
         config_path = Path(__file__).parent / "config.yaml"
     with open(config_path, "r", encoding="utf-8") as f:
-        return yaml.safe_load(f)
+        raw = yaml.safe_load(f)
+    return validate_config(raw)
 
 
 def get_project_root(config: dict | None = None) -> Path:

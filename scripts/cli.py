@@ -284,7 +284,7 @@ def review(
 
     ctx = _make_ctx(vname, config, root)
     if format:
-        ctx.config.setdefault("review", {})["format"] = format
+        ctx.config.review.format = format   # config 是 dataclass, 直接设属性
     _keep_stages(engine, ["s4b"])
     results = engine.run(ctx)
     _print_results(results, vname)
@@ -318,7 +318,7 @@ def export(
     vname = _resolve_or_die(name, config, root)
 
     if model:
-        config.setdefault("export", {})["models"] = [model]
+        config.export.models = [model]   # config 是 dataclass, 直接设属性
     ctx = _make_ctx(vname, config, root)
     _keep_stages(engine, ["s7"])
     results = engine.run(ctx)
