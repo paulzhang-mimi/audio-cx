@@ -19,7 +19,7 @@ audio:
 
 # DeepFilterNet 去噪/去混响(在 Demucs 之后,进一步清洗人声)
 denoise:
-  enabled: true                # 是否启用去噪去混响
+  enabled: false               # [临时] df 0.5.6 与 torchaudio 2.11 不兼容(ta.info/backend 已删), 待 s1c 修复后改回 true
   model: "deepfilternet3"      # DeepFilterNet 模型版本
   device: "cuda"               # 推理设备(cuda/cpu)
 
@@ -35,8 +35,8 @@ asr:
   language: "zh"
   device: "cuda"
   compute_type: "float16"       # whisper only
-  # SenseVoice 本地模型路径(相对 models_dir)
-  sensevoice_local: "models/funasr/SenseVoiceSmall/iic/SenseVoiceSmall"
+  # SenseVoice 本地模型路径(相对 models_dir); s2 优先用此路径(强制离线),找不到才回退 ModelScope id
+  sensevoice_local: "funasr/hub/models/iic/SenseVoiceSmall"
   sensevoice_model: "iic/SenseVoiceSmall"  # ModelScope model id(fallback)
 
 # 说话人分离配置(WSL GPU)

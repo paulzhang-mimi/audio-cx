@@ -56,9 +56,33 @@ def get_model(config: dict, root: Path):
         os.environ.setdefault("MODELSCOPE_CACHE", str(funasr_home))
 
         device = config.get("asr", {}).get("device", "cuda")
+
+        # 优先用本地路径(强制离线): 避免 funasr 回去 ModelScope 重下 model.pt(国内常超时)。
+        # config.asr.sensevoice_local 指向 models_dir 下的本地模型目录。
+        model_arg = "iic/SenseVoiceSmall"
+        asr_cfg = config.get("asr", {})
+        local_rel = asr_cfg.get("sensevoice_local")
+        if local_rel:
+            models_dir = config.get("paths", {}).get("models_dir", "models")
+            # 兼容两种写法: 绝对/相对 models_dir; 用户实际缓存在 hub/models/iic/SenseVoiceSmall
+            candidates = [
+                root / models_dir / local_rel,
+                root / local_rel,
+                root / models_dir / "funasr" / "hub" / "models" / "iic" / "SenseVoiceSmall",
+            ]
+            for cand in candidates:
+                if (cand / "model.pt").exists():
+                    model_arg = str(cand)
+                    print(f"[s2] 使用本地模型: {model_arg}")
+                    break
+            else:
+                print(f"[s2] sensevoice_local={local_rel} 未找到 model.pt, 回退 ModelScope id(可能需联网)")
+        else:
+            print("[s2] 未配置 sensevoice_local, 用 ModelScope id(可能需联网)")
+
         print(f"[s2] 加载 SenseVoiceSmall ({device}) ...")
         _model = AutoModel(
-            model="iic/SenseVoiceSmall",
+            model=model_arg,
             disable_pbar=True,
             disable_update=True,
             device=device if device == "cuda" else "cpu",
