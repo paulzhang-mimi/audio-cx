@@ -55,11 +55,30 @@ class S4Match(Stage):
 
         print(f"[s4] 对 {len(speakers)} 个说话人计算相似度 ...")
         sims = {}
+        skipped_speakers = []
         for spk in speakers:
             emb = self._speaker_embedding(diarization, spk, audio_wav, ctx)
+            if emb is None:
+                # 该说话人没有足够长的有效片段可提取嵌入,跳过(不用混合音频凑)
+                skipped_speakers.append(spk)
+                print(f"[s4]   {spk}: 跳过(无有效片段可提取嵌入)")
+                continue
             sim = cosine_similarity(ref_emb, emb)
             sims[spk] = sim
             print(f"[s4]   {spk}: similarity={sim:.4f}")
+
+        if not sims:
+            # 所有说话人都没提取到嵌入(极端情况),明确报错而非悄悄退化
+            result = {
+                "target_speaker": None, "similarity": 0.0, "segments": [],
+                "reason": f"全部 {len(speakers)} 个说话人无有效片段",
+                "skipped_speakers": skipped_speakers,
+            }
+            write_json(ctx.vdir / "target_segments.json", result)
+            return StageResult(
+                ok=False,
+                message=f"无说话人可比对(全部 {len(skipped_speakers)} 个被跳过)",
+            )
 
         best_spk = max(sims, key=sims.get)
         best_sim = sims[best_spk]
@@ -117,17 +136,41 @@ class S4Match(Stage):
         )
 
     def _get_ref_embedding(self, ctx: PipelineContext) -> np.ndarray:
+        import json as _json
         cache = ctx.root / ctx.config["paths"]["work_dir"] / "reference_embedding.npy"
-        if cache.exists():
-            return np.load(cache)
+        meta_path = cache.with_suffix(".meta.json")
         ref_path = ctx.root / ctx.config["paths"]["reference_voice"]
         if not ref_path.exists():
             raise FileNotFoundError(f"参考音频不存在: {ref_path}")
+
+        # 缓存失效判定: 比对参考音频的 mtime + size。
+        # 若用户换了 reference_voice.wav, 旧缓存会污染相似度比对 → 误锁定角色。
+        ref_stat = ref_path.stat()
+        cur_meta = {"source": ref_path.name, "mtime": ref_stat.st_mtime,
+                    "size": ref_stat.st_size}
+        cache_valid = False
+        if cache.exists() and meta_path.exists():
+            try:
+                saved = _json.loads(meta_path.read_text(encoding="utf-8"))
+                cache_valid = (saved.get("source") == cur_meta["source"]
+                               and saved.get("mtime") == cur_meta["mtime"]
+                               and saved.get("size") == cur_meta["size"])
+            except Exception:
+                cache_valid = False
+        # 兼容旧缓存(只有 .npy 无 .meta.json): 不信任, 重算
+        if cache_valid:
+            print(f"[s4] 参考声纹缓存有效 -> {cache.name}")
+            return np.load(cache)
+
         from utils import ensure_dir
         ensure_dir(cache.parent)
-        print(f"[s4] 提取参考声纹 {ref_path.name} ...")
+        if cache.exists():
+            print(f"[s4] 参考音频已变更, 重新提取声纹 {ref_path.name} ...")
+        else:
+            print(f"[s4] 提取参考声纹 {ref_path.name} ...")
         emb = embed_wav_file(ref_path, ctx.config["matching"]["ref_segment_seconds"])
         np.save(cache, emb)
+        meta_path.write_text(_json.dumps(cur_meta, ensure_ascii=False), encoding="utf-8")
         print(f"[s4] 参考声纹已缓存 -> {cache.name}")
         return emb
 
@@ -164,7 +207,9 @@ class S4Match(Stage):
             tmp_dir.rmdir()
 
         if not embeds:
-            return embed_wav_file(audio_wav, seg_sec)
+            # 不回退到整段音频: 混合人声嵌入会污染相似度比对,导致误锁定说话人。
+            # 返回 None,让调用方跳过该说话人。
+            return None
         return np.mean(embeds, axis=0)
 
 

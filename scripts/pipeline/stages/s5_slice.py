@@ -36,9 +36,8 @@ class S5Slice(Stage):
     def run(self, ctx: PipelineContext) -> StageResult:
         from utils import ensure_dir, read_json, trim_silence
 
-        # 选切片源
+        # 选切片源: vocals 优先(与训练数据同源,无 BGM),回退 audio.wav
         source = ctx.config["output"].get("source", "vocals")
-        audio_src = ctx.vdir / (source if source != "audio" else "audio") if source == "vocals" else ctx.vdir / "audio"
         if source == "vocals":
             audio_src = ctx.vdir / "vocals.wav"
             if not audio_src.exists():
