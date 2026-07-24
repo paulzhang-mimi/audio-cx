@@ -51,9 +51,9 @@ matching:
   min_target_duration_ratio: 0.05  # 目标说话人时长占比低于此值警告(防 pyannote 误分锁定错误)
   ref_segment_seconds: 5
   top_n_speaker_segments: 5
-  # 合并相邻同人短句(whisper 把连续独白切碎的问题)
+  # 合并相邻同人短句(pyannote 把连续独白切碎的问题; 实测 01 视频 SPEAKER_02 有 189 段碎片)
   merge_adjacent: true         # 是否启用合并
-  merge_max_gap: 0.5           # 相邻两句间隔 <= 此值才合并(秒)
+  merge_max_gap: 1.5           # 相邻两句间隔 <= 此值才合并(秒); 0.5 太严会留句中断裂, 1.5 合并自然句中停顿
   merge_max_duration: 15.0     # 合并后总时长上限(秒,防样本过长)
 
 # 输出配置(TTS 训练数据)
