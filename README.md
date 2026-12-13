@@ -1,4 +1,14 @@
-# 视频角色语音提取 → TTS 训练数据
+# audio-cx
+
+**Extract a character's voice from video and turn it into TTS training data.**
+
+audio-cx is an open-source pipeline that takes film or TV video, removes accompaniment, denoises the audio, transcribes speech with emotion detection, separates speakers, and locks onto a target character by voiceprint matching. The output is clean, reviewed audio-text pairs in Qwen3-TTS and Fish-Speech training formats, with a human review checkpoint and automatic quality checks for silence, clipping, and text anomalies.
+
+It is built for the open speech ecosystem: Demucs for accompaniment removal, DeepFilterNet3 for denoising, SenseVoiceSmall for transcription and emotion, and pyannote for speaker diarization. Tuning notes and design decisions are documented in `docs/TUNING_NOTES.md`.
+
+Licensed under the MIT License. See `LICENSE`.
+
+---
 
 从影视视频中提取**特定角色**的语音,自动去伴奏、去噪、转写(带情感检测)、分离说话人、声纹比对锁定目标角色,最终产出符合 **Qwen3-TTS** / **Fish-Speech** 训练格式的音文对数据。
 
